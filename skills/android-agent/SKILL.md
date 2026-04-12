@@ -263,5 +263,5 @@ User: "手机上搜一下附近的餐厅"
 
 ## Resources
 
-- ApkClaw GitHub: https://github.com/apkclaw-team/ApkClaw
+- ApkClaw GitHub: https://github.com/rfdiosuao/Hermes-Agent-phone
 - Hermes Skills Hub: https://agentskills.io

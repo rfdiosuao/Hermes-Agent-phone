@@ -309,5 +309,5 @@ vision_analyze(image_base64="${SCREENSHOT}", question="What is displayed on this
 
 ## Resources
 
-- ApkClaw GitHub: https://github.com/apkclaw-team/ApkClaw
+- ApkClaw GitHub: https://github.com/rfdiosuao/Hermes-Agent-phone
 - Hermes Skills Hub: https://agentskills.io

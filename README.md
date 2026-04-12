@@ -1,200 +1,115 @@
-# ApkClaw
+<div align="center">
 
-[中文文档](README_CN.md)
+# 🤖 Hermes-Agent-Phone
 
-An AI-powered Android automation app that lets an LLM Agent control Android devices (phones) via natural language. Users send instructions through messaging channels (DingTalk, Feishu, QQ, Discord, Telegram), and the AI Agent autonomously executes device operations.
+**AI-Powered Android Automation via HTTP API**
 
-## Screenshots
+让 Hermes Agent 智能操控你的 Android 设备 📱
+
+[![GitHub release](https://img.shields.io/github/v/release/rfdiosuao/Hermes-Agent-phone?include_prereleases)](https://github.com/rfdiosuao/Hermes-Agent-phone/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/rfdiosuao/Hermes-Agent-phone/total)](https://github.com/rfdiosuao/Hermes-Agent-phone/releases)
+[![License](https://img.shields.io/github/license/rfdiosuao/Hermes-Agent-phone)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%209%2B-green)]()
+[![Hermes](https://img.shields.io/badge/Hermes-Compatible-blue)](https://github.com/nousresearch/hermes-agent)
 
 <p align="center">
-  <img src="Screenshots/Home.jpg" width="300" alt="Home - Permission Management" />
-  <img src="Screenshots/Setting.jpg" width="300" alt="Settings - LLM & Channel Config" />
+  <a href="#quick-start">快速开始</a> •
+  <a href="#http-api">HTTP API</a> •
+  <a href="#hermes-integration">Hermes 集成</a> •
+  <a href="#examples">使用示例</a>
 </p>
 
-## Architecture Overview
+</div>
+
+---
+
+## ✨ 核心能力
+
+| 特性 | 描述 |
+|------|------|
+| 🧠 **智能 Agent** | 发送自然语言指令，Agent 自动规划并执行任务 |
+| 🔌 **HTTP API** | RESTful 接口，支持远程调用和第三方集成 |
+| 🤝 **Hermes 集成** | 与 Hermes Agent CLI 无缝配合，AI 控制手机 |
+| 🔐 **Token 认证** | 安全的 API 访问控制，防止未授权调用 |
+| 📸 **截图 & UI分析** | 实时截图、UI树解析，Agent 理解屏幕内容 |
+| 🎯 **精准操作** | 点击、滑动、输入、长按等手势操作 |
+| 📱 **多通道消息** | 钉钉/飞书/QQ/Discord/Telegram/微信 |
+
+---
+
+## 🎯 适用场景
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│                   Messaging Channels                               │
-│  DingTalk  │  Feishu  │  QQ  │  Discord  │  Telegram  |  WeChat    │
-└──────────────────────┬─────────────────────────────────────────────┘
-                       │ Incoming message
-                       ▼
-              ┌─────────────────┐
-              │  ChannelManager  │  Message routing & dispatch
-              └────────┬────────┘
-                       │
-              ┌────────▼────────┐
-              │ TaskOrchestrator │  Task lock & lifecycle mgmt
-              └────────┬────────┘
-                       │
-              ┌────────▼────────┐
-              │  AgentService    │  Agent loop
-              │                  │
-              │  ┌────────────┐  │
-              │  │  LLM Call  │◄─┼── LangChain4j (OpenAI / Anthropic)
-              │  └─────┬──────┘  │
-              │        │         │
-              │  ┌─────▼──────┐  │
-              │  │  Tool Exec │◄─┼── ToolRegistry → ClawAccessibilityService
-              │  └─────┬──────┘  │
-              │        │         │
-              │   Loop until     │
-              │   task complete  │
-              └────────┬────────┘
-                       │
-                       ▼
-              Reply to user via channel
+✅ "打开微信给老王发消息说今天加班"          → Agent 自动打开微信 → 搜索联系人 → 发送消息
+✅ "淘宝搜索蓝牙耳机，看第一个商品详情"       → Agent 打开淘宝 → 搜索 → 点击商品
+✅ "打开支付宝充值话费100块"                 → Agent 打开支付宝 → 进入充值 → 输入金额
+✅ "帮我看看美团外卖订单状态"                 → Agent 打开美团 → 查看订单
+✅ "抖音刷几个视频看看"                      → Agent 打开抖音 → 自动滑动观看
+✅ "设置里把亮度调低一点"                    → Agent 打开设置 → 调整亮度
 ```
 
-## Star History
+**你只需要描述要做什么，Agent 会自动完成！**
 
-![Star History Chart](https://api.star-history.com/svg?repos=apkclaw-team/ApkClaw)
+---
 
-## Core Execution Flow
+## 🚀 Quick Start
 
-1. **User** sends a natural language message through any connected channel
-2. **ChannelSetup** checks that the accessibility service is running
-3. **TaskOrchestrator** acquires the task lock (single-task model) and presses Home to reset device state
-4. **DefaultAgentService** enters the agent loop:
-   - Builds system prompt with device context (brand, model, resolution, registered tools)
-   - Calls LLM with tool definitions (via LangChain4j bridge)
-   - Extracts tool calls from LLM response
-   - Executes tools via **ToolRegistry** → **ClawAccessibilityService**
-   - Feeds tool results back to LLM
-   - Loops until the `finish` tool is called or max iterations (40) are reached
-5. **Result** is sent back to the user through the same channel
+### Step 1: 安装 APK
 
-## Agent System
+从 [Releases](https://github.com/rfdiosuao/Hermes-Agent-phone/releases) 下载最新 APK，安装到 Android 设备（Android 9+）。
 
-### Agent Loop (`DefaultAgentService`)
+### Step 2: 开启权限
 
-The agent follows an **Observe → Think → Act → Verify** protocol:
+在首页开启所有必需权限：
 
-- **System Prompt**: Injects device info (brand, model, Android version, screen resolution), registered tool list, and safety constraints
-- **LLM Call Retry**: Up to 3 attempts with exponential backoff (1s → 2s → 4s); no retry on 401/403
-- **Loop Detection**: Maintains a 4-round sliding window of `(screenHash, toolCall)` fingerprints; if all identical, injects a system message forcing the agent to try a different approach
-- **Token Optimization**: Replaces historical `get_screen_info` results with placeholders to save tokens, keeping only the most recent one
-- **System Dialog Handling**: When `getRootInActiveWindow()` returns null (protected system dialog detected), takes a screenshot, sends it to the user, and aborts the task
+| 权限 | 用途 |
+|------|------|
+| 🔴 Accessibility Service | **核心权限** - Agent 操作设备的必要条件 |
+| 🔵 Notification | 保持后台运行 |
+| 🟢 System Window | 显示悬浮面板 |
+| 🟡 Battery Whitelist | 防止系统杀进程 |
+| 🟣 File Access | 读写文件 |
 
-### LLM Integration
+### Step 3: 配置 LLM
 
-Pluggable LLM backends via `LlmClientFactory`:
+进入 Settings → LLM Config：
 
-| Provider | Client Class | Model Builder |
-|----------|-------------|---------------|
-| OpenAI-compatible | `OpenAiLlmClient` | `OpenAiChatModel` / `OpenAiStreamingChatModel` |
-| Anthropic | `AnthropicLlmClient` | `AnthropicChatModel` / `AnthropicStreamingChatModel` |
+```
+API Key:    sk-xxxxx（你的 OpenAI/Anthropic/通义千问 API Key）
+Base URL:   https://api.openai.com/v1（或其他服务商）
+Model Name: gpt-4o（或其他模型）
+```
 
-Both streaming and non-streaming modes are supported. The HTTP layer uses a custom `OkHttpClientBuilderAdapter` (OkHttp-based) instead of JDK HttpClient for Android compatibility.
+### Step 4: 配置 API Token
 
-**Configuration** (`AgentConfig`):
-- `apiKey`: From local settings
-- `baseUrl`: LLM endpoint (default: `https://api.openai.com/v1`)
-- `modelName`: User-selectable
-- `provider`: `OPENAI` (default) or `ANTHROPIC`
-- `temperature`: 0.1 (deterministic output)
-- `maxIterations`: 40
-- `streaming`: Configurable (default: off)
+进入 Settings → API Token：
 
-### LangChain4j Bridge
+- 点击 **"随机生成"** 或输入自定义 Token
+- 保存 Token（用于 Hermes 调用认证）
 
-`LangChain4jToolBridge` converts custom `BaseTool` abstractions into LangChain4j's `ToolSpecification` format, mapping parameter types (`string`, `integer`, `number`, `boolean`) to JSON Schema.
+### Step 5: 开启 LAN Config
 
-## Tool System
+进入 Settings → LAN Config → 开启
 
-Tools are registered in `ToolRegistry` by device type:
+设备会显示 HTTP 地址，如 `http://192.168.1.100:9527`
 
-### Common Tools (All Devices)
-| Tool | Description |
-|------|-------------|
-| `get_screen_info` | Get UI hierarchy tree for AI to analyze the current screen |
-| `find_node_info` | Find elements by text or resource ID |
-| `take_screenshot` | Capture current screen as PNG |
-| `input_text` | Input text into the focused field |
-| `open_app` | Open an app by name |
-| `get_installed_apps` | List installed applications |
-| `press_back` / `press_home` | Navigate back / Go to home screen |
-| `open_recent_apps` | Open recent apps |
-| `expand_notifications` / `collapse_notifications` | Expand / Collapse notification shade |
-| `lock_screen` | Lock the screen |
-| `wait` | Wait for a specified duration |
-| `repeat_actions` | Repeat a set of actions |
-| `send_file` | Send a file to the user via channel |
-| `finish` | Complete the task and return a summary |
+---
 
-### Phone-Specific Tools
-| Tool | Description |
-|------|-------------|
-| `tap` | Tap at coordinates (x, y) |
-| `long_press` | Long press at coordinates |
-| `swipe` | Swipe from point A to point B |
-| `click_by_text` | Click an element by visible text |
-| `click_by_id` | Click an element by resource ID |
-| `search_app_in_store` | Search for an app in the app store |
+## 📡 HTTP API
 
-Each tool extends `BaseTool`, implements `execute(Map<String, Any>): ToolResult`, and provides bilingual (Chinese/English) descriptions with typed parameter declarations.
+所有 `/api/agent/*` 和 `/api/tool/*` 请求需要携带 `X-APKCLAW-TOKEN` Header。
 
-## Channel System
+### 🧠 Agent API（推荐）
 
-| Channel | Protocol | Required Credentials |
-|---------|----------|---------------------|
-| DingTalk | App Stream Client | Client ID + Client Secret |
-| Feishu | OAPI SDK | App ID + App Secret |
-| QQ | QQ Bot API | App ID + App Secret |
-| Discord | Gateway WebSocket + REST | Bot Token |
-| Telegram | Bot HTTP API | Bot Token |
+**发送自然语言任务，Agent 智能执行：**
 
-Channel credentials can be configured via the in-app settings page or the LAN HTTP server (`http://<device-ip>:9527`).
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/api/agent/execute_task` | POST | **执行任务（最长等待 120 秒）** |
+| `/api/agent/status` | GET | 检查 Agent 状态 |
+| `/api/agent/cancel_task` | POST | 取消正在执行的任务 |
 
-## Accessibility Service
-
-`ClawAccessibilityService` (Java) is the core device interaction layer:
-- **Gestures**: Tap, swipe, long press via `dispatchGesture()`
-- **Node Traversal**: UI hierarchy tree via `getRootInActiveWindow()`
-- **Key Injection**: Home, Back, Recents via `performGlobalAction()`
-- **Screenshot**: `takeScreenshot()` (requires Android 11+)
-
-**Known Limitation**: Protected system windows (e.g., `com.android.permissioncontroller` permission dialogs) block both node tree access and gesture injection (`filterTouchesWhenObscured`). The agent detects this, takes a screenshot, and notifies the user to handle it manually.
-
-## LAN Configuration Server
-
-A NanoHTTPD-based HTTP server runs on port 9527 for convenient configuration from a PC browser:
-
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/` | GET | Configuration web page |
-| `/api/channels` | GET/POST | Read/update channel credentials |
-| `/api/llm` | GET/POST | Read/update LLM configuration |
-
-Secrets are masked (only last 4 characters shown) when retrieved via GET. Debug builds additionally expose `/debug.html` with a tool execution console.
-
-## HTTP API for Remote Control
-
-ApkClaw provides HTTP API endpoints for remote device control and Agent task execution.
-
-### Tool API (Low-level Control)
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/tool/tap` | POST | Tap at coordinates (x, y) |
-| `/api/tool/swipe` | POST | Swipe gesture |
-| `/api/tool/screenshot` | GET | Capture screen (base64) |
-| `/api/tool/get_screen_info` | GET | Get UI hierarchy tree |
-| `/api/tool/open_app` | POST | Open app by package name |
-| `/api/tool/input_text` | POST | Input text |
-| `/api/tool/system_key` | POST | Press back/home/recent |
-| `/api/tool/list` | GET | Get available tools |
-
-### Agent API (High-level Task Execution)
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/agent/execute_task` | POST | Execute natural language task |
-| `/api/agent/status` | GET | Check agent status |
-| `/api/agent/cancel_task` | POST | Cancel running task |
-
-**Example - Execute Task:**
+#### 执行任务示例
 
 ```bash
 curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
@@ -203,21 +118,72 @@ curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
   -d '{"prompt": "打开微信，给张三发消息说你好"}'
 ```
 
-The Agent will intelligently execute the task: open WeChat → find contact → send message.
+**响应（任务完成后返回）：**
+```json
+{
+  "success": true,
+  "data": {
+    "success": true,
+    "answer": "消息已发送成功",
+    "rounds": 5,
+    "tokens": 1200
+  }
+}
+```
 
-**Requirements:**
-- API Token configured in Settings → API Token
-- LLM configured in Settings → LLM Config
-- Accessibility Service enabled
+#### 检查状态
 
-## Hermes Agent Integration
+```bash
+curl -s "http://192.168.1.100:9527/api/agent/status" \
+  -H "X-APKCLAW-TOKEN: your-token"
 
-ApkClaw integrates with [Hermes Agent](https://github.com/nousresearch/hermes-agent) for AI-powered mobile automation.
+# 返回: {"success":true,"data":{"taskRunning":false,"agentInitialized":true,"llmConfigured":true,"accessibilityRunning":true}}
+```
 
-### Installation
+### 🔧 Tool API（底层控制）
 
-1. Copy `skills/android-agent` to `~/.hermes/skills/`
-2. Configure in `~/.hermes/config.yaml`:
+**手动指定坐标和操作：**
+
+| 端点 | 方法 | 参数 | 说明 |
+|------|------|------|------|
+| `/api/tool/tap` | POST | `{"x":500,"y":300}` | 点击坐标 |
+| `/api/tool/swipe` | POST | `{"start_x":0,"start_y":500,"end_x":500,"end_y":500,"duration_ms":300}` | 滑动 |
+| `/api/tool/long_press` | POST | `{"x":500,"y":300,"duration_ms":1000}` | 长按 |
+| `/api/tool/screenshot` | GET | - | 截图（返回 base64 PNG） |
+| `/api/tool/get_screen_info` | GET | - | 获取 UI 层级树 |
+| `/api/tool/find_node_info` | POST | `{"text":"登录"}` | 查找 UI 元素 |
+| `/api/tool/open_app` | POST | `{"package_name":"com.tencent.mm"}` | 打开应用 |
+| `/api/tool/input_text` | POST | `{"text":"Hello"}` | 输入文本 |
+| `/api/tool/system_key` | POST | `{"key":"back"}` | 返回/主页/最近任务 |
+| `/api/tool/get_installed_apps` | GET | - | 获取已安装应用列表 |
+| `/api/tool/list` | GET | - | 获取所有可用工具 |
+
+#### 截图示例
+
+```bash
+curl -s "http://192.168.1.100:9527/api/tool/screenshot" \
+  -H "X-APKCLAW-TOKEN: your-token"
+
+# 返回 base64 编码的 PNG 图片
+```
+
+---
+
+## 🔗 Hermes Integration
+
+### 安装 Skill
+
+```bash
+# 克隆仓库
+git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git
+
+# 复制 Skill 到 Hermes
+cp -r Hermes-Agent-phone/skills/android-agent ~/.hermes/skills/
+```
+
+### 配置 Hermes
+
+编辑 `~/.hermes/config.yaml`：
 
 ```yaml
 skills:
@@ -227,130 +193,236 @@ skills:
       token: "your-api-token"
 ```
 
-### Usage
-
-Send natural language tasks to control your Android device:
+### 使用示例
 
 ```
-User: "帮我用微信给老王发个消息说今天加班"
-Hermes → ApkClaw Agent → Executes task → Returns result
+你: "帮我用微信给老王发消息说今天加班晚点回去"
+
+Hermes → 调用 android-agent Skill → 发送任务到 ApkClaw
+      → ApkClaw Agent 执行: 打开微信 → 搜索老王 → 发送消息
+      → 返回结果: "消息已发送"
 ```
 
-See `skills/android-agent/SKILL.md` for detailed documentation.
+### 两个 Skill 的区别
 
-## Project Structure
+| Skill | 用途 | 适合场景 |
+|-------|------|----------|
+| `android-agent` | 自然语言任务 | **日常使用** - "发消息"、"买东西"、"看视频" |
+| `android-control` | 手动坐标控制 | 精确操作 - 需要指定具体坐标 |
 
-```
-app/src/main/java/com/apk/claw/android/
-├── agent/                  # Agent loop, config, callbacks
-│   ├── langchain/          # LangChain4j bridge & OkHttp adapter
-│   └── llm/                # LLM clients (OpenAI, Anthropic)
-├── base/                   # BaseActivity (screen density adaptation)
-├── channel/                # Messaging channel handlers
-│   ├── dingtalk/
-│   ├── feishu/
-│   ├── qqbot/
-│   ├── discord/
-│   └── telegram/
-├── floating/               # Floating button UI manager
-├── server/                 # LAN config & debug HTTP server
-├── service/                # Accessibility, foreground, keep-alive services
-├── tool/                   # Tool abstraction layer & registry
-│   └── impl/               # Tool implementations (common/phone/TV)
-├── ui/                     # Activities (splash, home, guide, settings)
-├── utils/                  # KVUtils, XLog, formatting utilities
-└── widget/                 # Custom UI components
+---
+
+## 💡 Examples
+
+### 应用操作
+
+```json
+{"prompt": "打开微信"}
+{"prompt": "打开支付宝"}
+{"prompt": "打开抖音刷几个视频"}
 ```
 
-## Build & Run
+### 发送消息
 
-### Requirements
+```json
+{"prompt": "打开微信，给张三发消息说下午三点开会"}
+{"prompt": "打开QQ，给李四发送最近的照片"}
+```
 
-- Java 17+
-- Android Studio (Ladybug or later recommended)
-- Android SDK 36 (compile/target), min SDK 28
+### 购物
 
-### Build
+```json
+{"prompt": "打开淘宝，搜索蓝牙耳机，看第一个商品"}
+{"prompt": "打开京东，查看我的订单"}
+{"prompt": "打开美团，点一杯奶茶外卖"}
+```
+
+### 系统
+
+```json
+{"prompt": "打开设置，调低屏幕亮度"}
+{"prompt": "打开设置，关闭WiFi"}
+{"prompt": "打开文件管理，找最近的PDF文件"}
+```
+
+### 复合任务
+
+```json
+{"prompt": "打开微信，在工作群里发送今天的日报截图"}
+{"prompt": "打开支付宝，充值话费100元"}
+{"prompt": "打开音乐APP，播放我喜欢的歌单"}
+```
+
+---
+
+## 🏗 Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                         外部调用方                                   │
+│   Hermes Agent  │  Python脚本  │  其他 HTTP 客户端                   │
+└──────────────────────┬──────────────────────────────────────────────┘
+                       │ HTTP Request (X-APKCLAW-TOKEN)
+                       │ POST /api/agent/execute_task {"prompt":"..."}
+                       ▼
+              ┌─────────────────────┐
+              │  HTTP API Server    │  NanoHTTPD @ Port 9527
+              │                     │
+              │  /api/agent/*       │  ← Agent 任务执行
+              │  /api/tool/*        │  ← 底层工具调用
+              │  /api/channels      │  ← 配置管理
+              └──────────────┬──────┘
+                             │
+                             ▼
+              ┌─────────────────────┐
+              │   AgentService      │  LangChain4j Agent Loop
+              │                     │
+              │  ┌───────────────┐  │
+              │  │   LLM Call    │◄─┼── GPT-4o / Claude / Qwen
+              │  └───────┬───────┘  │
+              │          │          │
+              │  ┌───────▼───────┐  │
+              │  │  Tool Exec    │◄─┼── ToolRegistry
+              │  └───────┬───────┘  │     tap / swipe / input
+              │          │          │     screenshot / open_app
+              │   Loop until        │
+              │   task complete     │
+              └──────────────┬──────┘
+                             │
+                             ▼
+              ┌─────────────────────┐
+              │ AccessibilityService│  Android 无障碍服务
+              │                     │
+              │  • dispatchGesture  │  手势操作
+              │  • getRootInActive  │  UI树解析
+              │  • takeScreenshot   │  截图
+              │  • performGlobal    │  返回/主页/最近
+              └─────────────────────┘
+```
+
+---
+
+## 📁 Project Structure
+
+```
+Hermes-Agent-phone/
+├── app/src/main/java/com/apk/claw/android/
+│   ├── agent/                   # Agent 核心
+│   │   ├── AgentService.kt      # Agent 接口
+│   │   ├── DefaultAgentService.kt  # Agent 实现
+│   │   ├── langchain/           # LangChain4j 桥接
+│   │   └── llm/                 # LLM 客户端
+│   │
+│   ├── server/                  # HTTP API 服务
+│   │   ├── ConfigServer.kt      # NanoHTTPD 服务器
+│   │   ├── AgentApiController.kt  # /api/agent/* 处理
+│   │   ├── ToolApiController.kt   # /api/tool/* 处理
+│   │   └── TokenValidator.kt    # Token 验证
+│   │
+│   ├── tool/                    # 工具系统
+│   │   ├── ToolRegistry.kt      # 工具注册
+│   │   └── impl/                # 工具实现
+│   │       ├── TapTool.kt       # 点击
+│   │       ├── SwipeTool.kt     # 滑动
+│   │       ├── ScreenshotTool.kt # 截图
+│   │       └── ...              # 其他工具
+│   │
+│   ├── channel/                 # 消息通道
+│   │   ├── dingtalk/            # 钉钉
+│   │   ├── feishu/              # 飞书
+│   │   ├── qqbot/               # QQ
+│   │   ├── discord/             # Discord
+│   │   └── telegram/            # Telegram
+│   │
+│   ├── service/                 # 系统服务
+│   │   ├── ClawAccessibilityService.java  # 无障碍服务
+│   │   ├── ForegroundService.kt # 前台服务
+│   │   └── KeepAliveJobService.kt # 定时守护
+│   │
+│   └── ui/                      # 界面
+│       ├── home/                # 首页
+│       ├── settings/            # 设置页
+│       │   ├── ApiTokenConfigActivity.kt  # Token 配置
+│       │   └── LlmConfigActivity.kt       # LLM 配置
+│       └── splash/              # 启动页
+│
+├── skills/                      # Hermes Skills
+│   ├── android-agent/           # Agent 任务 Skill
+│   │   └── SKILL.md
+│   └── android-control/         # 底层工具 Skill
+│       └── SKILL.md
+│
+└── README.md
+```
+
+---
+
+## 📄 License
+
+```
+Apache License 2.0
+
+Copyright 2026 ApkClaw Team
+
+Licensed under the Apache License, Version 2.0
+```
+
+---
+
+## 🔧 Build
 
 ```bash
-# Clone the repository
-git clone https://github.com/apkclaw-team/ApkClaw.git
-cd ApkClaw
+git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git
+cd Hermes-Agent-phone
 
 # Debug build
 ./gradlew assembleDebug
 
-# Release build
-./gradlew assembleRelease
+# APK output: app/build/outputs/apk/debug/ApkClaw-*.apk
 ```
 
-### Setup
+**Requirements:** Java 17+, Android SDK 36, Android Studio Ladybug+
 
-1. **Install** the APK on your Android device (Android 9+)
-2. **Grant permissions** on the home screen — enable all required permissions (Accessibility Service, Notification, System Window, Battery Whitelist, File Access)
-3. **Configure LLM** — go to Settings > LLM Config, fill in:
-   - **API Key**: Your OpenAI or Anthropic API key
-   - **Base URL**: LLM endpoint (default: `https://api.openai.com/v1`, change it if using a custom provider)
-   - **Model Name**: e.g. `gpt-4o`, `claude-sonnet-4-20250514`
-4. **Configure a channel** — go to Settings, pick at least one messaging channel (DingTalk / Feishu / QQ / Discord / Telegram), fill in the bot credentials
-5. **Send a message** via the configured channel to start controlling your device
+---
 
-> **Tip**: You can also configure LLM and channel credentials from a PC browser via LAN Config. Enable it in Settings, then visit `http://<device-ip>:9527` on your PC.
+## 📦 Dependencies
 
-## Key Dependencies
+| 库 | 版本 | 用途 |
+|----|------|------|
+| LangChain4j | 1.12.2 | Agent 编排 |
+| OkHttp | 4.12.0 | HTTP 客户端 |
+| NanoHTTPD | 2.3.1 | HTTP 服务器 |
+| MMKV | 2.3.0 | 本地存储 |
+| Gson | 2.13.2 | JSON 序列化 |
 
-**AI / Agent**
+---
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| [LangChain4j](https://github.com/langchain4j/langchain4j) | 1.12.2 | Agent orchestration, tool definitions, LLM integration |
+## 🐛 Troubleshooting
 
-**Messaging Channels**
+| 问题 | 解决方案 |
+|------|----------|
+| 🔴 Connection refused | Settings → LAN Config → 开启 |
+| 🔴 Unauthorized | 检查 Header 中的 Token |
+| 🔴 Accessibility not running | 首页 → 开启无障碍服务 |
+| 🔴 LLM not configured | Settings → LLM Config → 配置 API Key |
+| 🔴 Task timeout | 简化任务或分步执行 |
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| [DingTalk Stream Client](https://github.com/open-dingtalk/dingtalk-stream-sdk-java) | 1.3.12 | DingTalk channel |
-| [Feishu OAPI SDK](https://github.com/larksuite/oapi-sdk-java) | 2.5.3 | Feishu / Lark channel |
+---
 
-**Networking**
+## 🔗 Links
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| [OkHttp](https://github.com/square/okhttp) | 4.12.0 | HTTP client for LLM calls |
-| [Retrofit](https://github.com/square/retrofit) | 2.11.0 | REST API client |
-| [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) | 2.3.1 | LAN config & debug HTTP server |
+| 链接 | 说明 |
+|------|------|
+| [📦 Releases](https://github.com/rfdiosuao/Hermes-Agent-phone/releases) | 下载 APK |
+| [🤖 Hermes Agent](https://github.com/nousresearch/hermes-agent) | AI CLI 工具 |
+| [📚 Original ApkClaw](https://github.com/apkclaw-team/ApkClaw) | 原始项目 |
 
-**Storage & Utilities**
+---
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| [MMKV](https://github.com/Tencent/MMKV) | 2.3.0 | High-performance local key-value storage |
-| [Gson](https://github.com/google/gson) | 2.13.2 | JSON serialization |
-| [ZXing](https://github.com/zxing/zxing) | 3.5.3 | QR code generation |
-| [UtilCode](https://github.com/Blankj/AndroidUtilCode) | 1.31.1 | Android utility functions |
+<div align="center">
 
-**UI**
+**Made with ❤️ by ApkClaw Team**
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| [Glide](https://github.com/bumptech/glide) | 5.0.5 | Image loading |
-| [EasyFloat](https://github.com/princekin-f/EasyFloat) | 2.0.4 | Floating window |
-| [MultiType](https://github.com/drakeet/MultiType) | 4.3.0 | RecyclerView multi-type adapter |
+**Star ⭐ us if you like it!**
 
-## License
-
-```
-Copyright 2026 ApkClaw
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-```
+</div>
