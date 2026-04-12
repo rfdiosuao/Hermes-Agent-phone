@@ -197,9 +197,9 @@ object FloatingCircleManager {
     /**
      * 切换到任务执行中状态
      * @param round 当前轮数
-     * @param channel 消息来源渠道
+     * @param channel 消息来源渠道（可为 null，如 HTTP API 调用）
      */
-    fun setRunningState(round: Int, channel: Channel) {
+    fun setRunningState(round: Int, channel: Channel?) {
         ThreadUtils.runOnUiThread {
             currentRound = round
             currentChannel = channel
@@ -209,6 +209,14 @@ object FloatingCircleManager {
             }
             setState(State.RUNNING)
         }
+    }
+
+    /**
+     * 切换到任务执行中状态（用于 HTTP API，无渠道信息）
+     * @param round 当前轮数
+     */
+    fun setRunningStateFromApi(round: Int) {
+        setRunningState(round, null)
     }
 
     /**

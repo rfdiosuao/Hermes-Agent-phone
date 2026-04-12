@@ -8,6 +8,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import fi.iki.elonen.NanoHTTPD
 import java.io.File
+import java.nio.charset.StandardCharsets
 
 /**
  * 工具 API 控制器
@@ -18,6 +19,7 @@ object ToolApiController {
 
     private const val TAG = "ToolApiController"
     private const val MIME_JSON = "application/json"
+    private const val MIME_JSON_UTF8 = "application/json; charset=utf-8"
     private val gson = Gson()
 
     /**
@@ -38,7 +40,7 @@ object ToolApiController {
     }
 
     /**
-     * 处理 POST 请求的 JSON body
+     * 处理 POST 请求的 JSON body（支持 UTF-8）
      */
     fun parseJsonBody(session: NanoHTTPD.IHTTPSession): JsonObject? {
         val files = mutableMapOf<String, String>()
@@ -48,11 +50,15 @@ object ToolApiController {
             XLog.e(TAG, "Failed to parse body: ${e.message}")
             return null
         }
-        val body = files["postData"] ?: ""
+
+        // NanoHTTPD 存储的可能是 bytes，需要检查
+        val postData = files["postData"] ?: ""
+        XLog.d(TAG, "Raw postData: $postData")
+
         return try {
-            gson.fromJson(body, JsonObject::class.java)
+            gson.fromJson(postData, JsonObject::class.java)
         } catch (e: Exception) {
-            XLog.e(TAG, "Invalid JSON: ${e.message}")
+            XLog.e(TAG, "Invalid JSON: ${e.message}, raw: $postData")
             null
         }
     }
@@ -351,7 +357,7 @@ object ToolApiController {
     // ==================== 工具方法 ====================
 
     /**
-     * 创建 JSON 响应
+     * 创建 JSON 响应（UTF-8）
      */
     private fun jsonResponse(
         status: NanoHTTPD.Response.IStatus,
@@ -364,7 +370,7 @@ object ToolApiController {
             if (data != null) addProperty("data", data)
             if (error != null) addProperty("error", error)
         }
-        val response = NanoHTTPD.newFixedLengthResponse(status, MIME_JSON, json.toString())
+        val response = NanoHTTPD.newFixedLengthResponse(status, MIME_JSON_UTF8, json.toString())
         response.addHeader("Access-Control-Allow-Origin", "*")
         response.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         response.addHeader("Access-Control-Allow-Headers", "Content-Type, X-APKCLAW-TOKEN")
@@ -394,7 +400,7 @@ object ToolApiController {
             addProperty("success", true)
             add("tools", arr)
         }
-        val response = NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, MIME_JSON, json.toString())
+        val response = NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, MIME_JSON_UTF8, json.toString())
         response.addHeader("Access-Control-Allow-Origin", "*")
         return response
     }

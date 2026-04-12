@@ -5,6 +5,7 @@ import com.apk.claw.android.agent.AgentCallback
 import com.apk.claw.android.agent.AgentConfig
 import com.apk.claw.android.agent.AgentService
 import com.apk.claw.android.agent.AgentServiceFactory
+import com.apk.claw.android.floating.FloatingCircleManager
 import com.apk.claw.android.service.ClawAccessibilityService
 import com.apk.claw.android.tool.ToolResult
 import com.apk.claw.android.utils.KVUtils
@@ -24,6 +25,7 @@ object AgentApiController {
 
     private const val TAG = "AgentApiController"
     private const val MIME_JSON = "application/json"
+    private const val MIME_JSON_UTF8 = "application/json; charset=utf-8"
     private val gson = Gson()
 
     // Agent 服务实例（独立于主 App 的 Agent）
@@ -125,9 +127,14 @@ object AgentApiController {
         // 先按 Home 键回到桌面
         ClawAccessibilityService.getInstance()?.pressHome()
 
+        // 显示悬浮窗运行状态
+        FloatingCircleManager.setRunningStateFromApi(1)
+
         agentService?.executeTask(prompt, object : AgentCallback {
             override fun onLoopStart(round: Int) {
                 XLog.d(TAG, "Agent loop start: round=$round")
+                // 更新悬浮窗轮数
+                FloatingCircleManager.setRunningStateFromApi(round)
             }
 
             override fun onContent(round: Int, content: String) {
@@ -146,6 +153,8 @@ object AgentApiController {
                 XLog.i(TAG, "Task complete: rounds=$round, tokens=$totalTokens")
                 resultRef.set(TaskExecuteResult(success = true, answer = finalAnswer, rounds = round, tokens = totalTokens))
                 synchronized(taskLock) { isTaskRunning = false }
+                // 显示悬浮窗成功状态
+                FloatingCircleManager.setSuccessState()
                 resultLatch.countDown()
             }
 
@@ -153,6 +162,8 @@ object AgentApiController {
                 XLog.e(TAG, "Task error: ${error.message}")
                 resultRef.set(TaskExecuteResult(success = false, error = error.message ?: "Unknown error", rounds = round, tokens = totalTokens))
                 synchronized(taskLock) { isTaskRunning = false }
+                // 显示悬浮窗错误状态
+                FloatingCircleManager.setErrorState()
                 resultLatch.countDown()
             }
 
@@ -160,6 +171,8 @@ object AgentApiController {
                 XLog.w(TAG, "System dialog blocked")
                 resultRef.set(TaskExecuteResult(success = false, error = "System dialog blocked the screen", rounds = round, tokens = totalTokens))
                 synchronized(taskLock) { isTaskRunning = false }
+                // 显示悬浮窗错误状态
+                FloatingCircleManager.setErrorState()
                 resultLatch.countDown()
             }
         })
@@ -267,7 +280,7 @@ object AgentApiController {
             if (data != null) addProperty("data", data)
             if (error != null) addProperty("error", error)
         }
-        val response = NanoHTTPD.newFixedLengthResponse(status, MIME_JSON, json.toString())
+        val response = NanoHTTPD.newFixedLengthResponse(status, MIME_JSON_UTF8, json.toString())
         response.addHeader("Access-Control-Allow-Origin", "*")
         response.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         response.addHeader("Access-Control-Allow-Headers", "Content-Type, X-APKCLAW-TOKEN")
