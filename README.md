@@ -169,6 +169,75 @@ A NanoHTTPD-based HTTP server runs on port 9527 for convenient configuration fro
 
 Secrets are masked (only last 4 characters shown) when retrieved via GET. Debug builds additionally expose `/debug.html` with a tool execution console.
 
+## HTTP API for Remote Control
+
+ApkClaw provides HTTP API endpoints for remote device control and Agent task execution.
+
+### Tool API (Low-level Control)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/tool/tap` | POST | Tap at coordinates (x, y) |
+| `/api/tool/swipe` | POST | Swipe gesture |
+| `/api/tool/screenshot` | GET | Capture screen (base64) |
+| `/api/tool/get_screen_info` | GET | Get UI hierarchy tree |
+| `/api/tool/open_app` | POST | Open app by package name |
+| `/api/tool/input_text` | POST | Input text |
+| `/api/tool/system_key` | POST | Press back/home/recent |
+| `/api/tool/list` | GET | Get available tools |
+
+### Agent API (High-level Task Execution)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/agent/execute_task` | POST | Execute natural language task |
+| `/api/agent/status` | GET | Check agent status |
+| `/api/agent/cancel_task` | POST | Cancel running task |
+
+**Example - Execute Task:**
+
+```bash
+curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
+  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "打开微信，给张三发消息说你好"}'
+```
+
+The Agent will intelligently execute the task: open WeChat → find contact → send message.
+
+**Requirements:**
+- API Token configured in Settings → API Token
+- LLM configured in Settings → LLM Config
+- Accessibility Service enabled
+
+## Hermes Agent Integration
+
+ApkClaw integrates with [Hermes Agent](https://github.com/nousresearch/hermes-agent) for AI-powered mobile automation.
+
+### Installation
+
+1. Copy `skills/android-agent` to `~/.hermes/skills/`
+2. Configure in `~/.hermes/config.yaml`:
+
+```yaml
+skills:
+  config:
+    android:
+      url: "http://192.168.1.100:9527"
+      token: "your-api-token"
+```
+
+### Usage
+
+Send natural language tasks to control your Android device:
+
+```
+User: "帮我用微信给老王发个消息说今天加班"
+Hermes → ApkClaw Agent → Executes task → Returns result
+```
+
+See `skills/android-agent/SKILL.md` for detailed documentation.
+
 ## Project Structure
 
 ```
