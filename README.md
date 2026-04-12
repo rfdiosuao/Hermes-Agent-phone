@@ -11,10 +11,12 @@
 [![License](https://img.shields.io/github/license/rfdiosuao/Hermes-Agent-phone)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%209%2B-green)]()
 [![Hermes](https://img.shields.io/badge/Hermes-Compatible-blue)](https://github.com/nousresearch/hermes-agent)
+[![Version](https://img.shields.io/badge/Version-v6-orange)]()
 
 <p align="center">
   <a href="#quick-start">快速开始</a> •
   <a href="#http-api">HTTP API</a> •
+  <a href="#workflow-template-api">流程固化</a> •
   <a href="#hermes-integration">Hermes 集成</a> •
   <a href="#examples">使用示例</a>
 </p>
@@ -23,11 +25,24 @@
 
 ---
 
+## 🆕 V6 版本更新
+
+| 版本 | 变更 |
+|------|------|
+| **v6** | 🔄 **流程固化系统** - 成功流程自动保存为模板，下次直接执行 |
+| **v6** | 🗑️ 移除记忆系统 - 简化架构，避免任务干扰 |
+| **v6** | 🔧 修复中文关键词匹配问题 |
+| **v5** | 📡 HTTP API 完整支持 Agent 远程调用 |
+| **v5** | 🎨 悬浮窗状态同步 - 任务执行实时显示 |
+
+---
+
 ## ✨ 核心能力
 
 | 特性 | 描述 |
 |------|------|
 | 🧠 **智能 Agent** | 发送自然语言指令，Agent 自动规划并执行任务 |
+| 🔄 **流程固化** | 成功的流程自动保存为模板，下次直接执行，节省 Token |
 | 🔌 **HTTP API** | RESTful 接口，支持远程调用和第三方集成 |
 | 🤝 **Hermes 集成** | 与 Hermes Agent CLI 无缝配合，AI 控制手机 |
 | 🔐 **Token 认证** | 安全的 API 访问控制，防止未授权调用 |
@@ -140,6 +155,90 @@ curl -s "http://192.168.1.100:9527/api/agent/status" \
 # 返回: {"success":true,"data":{"taskRunning":false,"agentInitialized":true,"llmConfigured":true,"accessibilityRunning":true}}
 ```
 
+### 🔄 Workflow Template API（流程固化）
+
+**让 Agent 记住成功的流程，下次直接执行！**
+
+这是本项目的核心创新：当 Agent 成功完成任务后，会自动将执行流程保存为模板。下次执行相似任务时，直接使用模板，无需 LLM 重新规划，节省时间和 Token。
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/api/workflow/templates` | GET | 获取所有模板列表 |
+| `/api/workflow/template?id=xxx` | GET | 获取单个模板详情 |
+| `/api/workflow/execute` | POST | 执行指定模板 |
+| `/api/workflow/create` | POST | 手动创建模板 |
+| `/api/workflow/delete` | POST | 删除模板 |
+| `/api/workflow/match` | POST | 测试模板匹配（不执行） |
+
+#### 工作原理
+
+```
+第一次执行: "微信给张三发消息说你好"
+  → Agent 规划并执行任务（消耗 Token）
+  → 成功后自动保存为模板
+
+第二次执行: "微信给李四发消息说今天开会"
+  → 匹配到模板 → 直接执行（不消耗 Token）
+  → 3秒完成 vs 原来30秒 + 2000 tokens
+```
+
+#### 执行任务（优先使用模板）
+
+```bash
+curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
+  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "微信给王五发消息说你好",
+    "use_template": true,
+    "template_params": {"contact_name": "王五", "message": "你好"}
+  }'
+```
+
+**参数说明：**
+- `use_template`: 是否优先使用模板（默认 true）
+- `force_agent`: 强制使用 Agent 规划，跳过模板匹配（默认 false）
+- `template_params`: 模板参数（替换模板中的占位符）
+
+#### 手动创建模板
+
+```bash
+curl -X POST "http://192.168.1.100:9527/api/workflow/create" \
+  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "微信发消息",
+    "description": "打开微信给联系人发送消息",
+    "taskPattern": "微信.*发消息",
+    "keywords": ["微信", "发消息", "发送"],
+    "appName": "微信",
+    "steps": [
+      {"toolName": "open_app", "paramsTemplate": {"package_name": "com.tencent.mm"}, "description": "打开微信", "waitFor": 2000},
+      {"toolName": "tap", "paramsTemplate": {"x": 540, "y": 150}, "description": "点击搜索框"},
+      {"toolName": "input_text", "paramsTemplate": {"text": "${contact_name}"}, "description": "输入联系人名"},
+      {"toolName": "tap", "paramsTemplate": {"x": 540, "y": 300}, "description": "点击联系人"},
+      {"toolName": "input_text", "paramsTemplate": {"text": "${message}"}, "description": "输入消息"},
+      {"toolName": "tap", "paramsTemplate": {"x": 900, "y": 1800}, "description": "点击发送"}
+    ]
+  }'
+```
+
+#### 查看所有模板
+
+```bash
+curl -s "http://192.168.1.100:9527/api/workflow/templates" \
+  -H "X-APKCLAW-TOKEN: your-token"
+```
+
+#### 执行指定模板
+
+```bash
+curl -X POST "http://192.168.1.100:9527/api/workflow/execute" \
+  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "Content-Type: application/json" \
+  -d '{"templateId": "xxx", "params": {"contact_name": "张三", "message": "你好"}}'
+```
+
 ### 🔧 Tool API（底层控制）
 
 **手动指定坐标和操作：**
@@ -177,8 +276,8 @@ curl -s "http://192.168.1.100:9527/api/tool/screenshot" \
 # 克隆仓库
 git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git
 
-# 复制 Skill 到 Hermes
-cp -r Hermes-Agent-phone/skills/android-agent ~/.hermes/skills/
+# 复制 Skill 到 Hermes（推荐使用 phone-master 完整版）
+cp -r Hermes-Agent-phone/skills/phone-master ~/.hermes/skills/
 ```
 
 ### 配置 Hermes
@@ -188,27 +287,51 @@ cp -r Hermes-Agent-phone/skills/android-agent ~/.hermes/skills/
 ```yaml
 skills:
   config:
-    android:
+    phone:
       url: "http://192.168.1.100:9527"
       token: "your-api-token"
 ```
+
+### 可用 Skills
+
+| Skill | 功能 | 推荐程度 |
+|-------|------|----------|
+| **`phone-master`** | 🌟 **完整版** - 智能任务+模板系统+精确控制+错误恢复 | **推荐使用** |
+| `phone-agent` | 智能任务执行 + 验证确认 | 日常任务 |
+| `android-agent` | 自然语言任务执行 | 基础版 |
+| `android-control` | 底层工具精确控制 | 手动坐标操作 |
+
+**推荐使用 `phone-master`** - 它整合了所有功能，包含：
+- 🧠 自然语言智能执行
+- 🔄 流程模板系统（零Token秒执行）
+- 🔧 精确坐标控制
+- 📸 截图视觉验证
+- 🔄 自动错误恢复
+- 📊 状态实时监控
 
 ### 使用示例
 
 ```
 你: "帮我用微信给老王发消息说今天加班晚点回去"
 
-Hermes → 调用 android-agent Skill → 发送任务到 ApkClaw
-      → ApkClaw Agent 执行: 打开微信 → 搜索老王 → 发送消息
-      → 返回结果: "消息已发送"
+Hermes → 调用 phone-master Skill → 检查状态
+      → 匹配模板（如有）或 Agent 执行
+      → 打开微信 → 搜索老王 → 发送消息
+      → 截图验证 → 返回结果: "消息已发送"
 ```
 
-### 两个 Skill 的区别
+### 快速命令参考
 
-| Skill | 用途 | 适合场景 |
-|-------|------|----------|
-| `android-agent` | 自然语言任务 | **日常使用** - "发消息"、"买东西"、"看视频" |
-| `android-control` | 手动坐标控制 | 精确操作 - 需要指定具体坐标 |
+| 命令 | 说明 |
+|------|------|
+| `status()` | 检查设备状态 |
+| `execute("任务描述")` | 智能执行任务 |
+| `template("模板名", params)` | 执行模板 |
+| `templates()` | 查看所有模板 |
+| `screenshot()` | 截图查看 |
+| `tap(x, y)` | 精确点击 |
+| `swipe(...)` | 滑动操作 |
+| `apps()` | 应用列表 |
 
 ---
 
@@ -424,7 +547,12 @@ Hermes-Agent-phone/
 │   │   ├── ConfigServer.kt      # NanoHTTPD 服务器
 │   │   ├── AgentApiController.kt  # /api/agent/* 处理
 │   │   ├── ToolApiController.kt   # /api/tool/* 处理
+│   │   ├── WorkflowApiController.kt # /api/workflow/* 处理
 │   │   └── TokenValidator.kt    # Token 验证
+│   │
+│   ├── workflow/                # 流程模板系统
+│   │   ├── WorkflowTemplate.kt  # 模板数据结构
+│   │   └── WorkflowTemplateManager.kt # 模板管理器
 │   │
 │   ├── tool/                    # 工具系统
 │   │   ├── ToolRegistry.kt      # 工具注册
@@ -454,6 +582,10 @@ Hermes-Agent-phone/
 │       └── splash/              # 启动页
 │
 ├── skills/                      # Hermes Skills
+│   ├── phone-master/            # ⭐ 完整版 Skill（推荐）
+│   │   └── SKILL.md
+│   ├── phone-agent/             # 智能任务 Skill
+│   │   └── SKILL.md
 │   ├── android-agent/           # Agent 任务 Skill
 │   │   └── SKILL.md
 │   └── android-control/         # 底层工具 Skill

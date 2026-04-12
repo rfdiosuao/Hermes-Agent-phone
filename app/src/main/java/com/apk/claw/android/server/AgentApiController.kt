@@ -8,10 +8,13 @@ import com.apk.claw.android.agent.AgentServiceFactory
 import com.apk.claw.android.floating.FloatingCircleManager
 import com.apk.claw.android.service.ClawAccessibilityService
 import com.apk.claw.android.tool.ToolResult
+import com.apk.claw.android.workflow.WorkflowTemplateManager
+import com.apk.claw.android.workflow.TemplateExecutionResult
 import com.apk.claw.android.utils.KVUtils
 import com.apk.claw.android.utils.XLog
 import com.google.gson.Gson
 import com.google.gson.JsonObject
+import com.google.gson.reflect.TypeToken
 import fi.iki.elonen.NanoHTTPD
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -55,10 +58,15 @@ object AgentApiController {
     /**
      * 处理执行任务请求
      * POST /api/agent/execute_task
-     * Body: {"prompt": "打开微信"}
+     * Body: {"prompt": "打开微信", "use_template": true, "template_params": {"contact_name": "张三"}}
      *
      * 这是一个同步 API，会等待 Agent 完成任务后返回结果
      * 最长等待时间：120 秒
+     *
+     * 新增参数:
+     * - use_template: 是否优先使用模板执行（默认 true）
+     * - template_params: 模板参数（替换模板中的占位符）
+     * - force_agent: 强制使用 Agent 执行，跳过模板匹配（默认 false）
      */
     fun handleExecuteTask(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val authError = checkAuth(session)
@@ -109,7 +117,58 @@ object AgentApiController {
             return jsonResponse(NanoHTTPD.Response.Status.BAD_REQUEST, false, null, "Missing required parameter: prompt")
         }
 
-        XLog.i(TAG, "Executing Agent task: $prompt")
+        // 解析模板相关参数
+        val useTemplate = json.get("use_template")?.asBoolean ?: true  // 默认优先使用模板
+        val forceAgent = json.get("force_agent")?.asBoolean ?: false   // 强制 Agent 执行
+
+        val templateParams = mutableMapOf<String, String>()
+        if (json.has("template_params")) {
+            val paramsObj = json.getAsJsonObject("template_params")
+            paramsObj.entrySet().forEach { (key, value) ->
+                if (value.isJsonPrimitive) {
+                    templateParams[key] = value.asString
+                }
+            }
+        }
+
+        XLog.i(TAG, "Executing Agent task: $prompt, useTemplate=$useTemplate, forceAgent=$forceAgent")
+
+        // 1. 如果允许使用模板，先尝试模板匹配和执行
+        if (useTemplate && !forceAgent) {
+            val matchedTemplate = WorkflowTemplateManager.matchTemplate(prompt)
+            if (matchedTemplate != null && matchedTemplate.successRate() >= 0.6f) {
+                XLog.i(TAG, "Using template: ${matchedTemplate.name}, successRate=${matchedTemplate.successRate()}")
+
+                // 显示悬浮窗运行状态
+                FloatingCircleManager.setRunningStateFromApi(1)
+
+                val templateResult = WorkflowTemplateManager.executeTemplate(matchedTemplate, templateParams)
+
+                synchronized(taskLock) { isTaskRunning = false }
+
+                if (templateResult.success) {
+                    FloatingCircleManager.setSuccessState()
+                } else {
+                    FloatingCircleManager.setErrorState()
+                }
+
+                val data = JsonObject().apply {
+                    addProperty("success", templateResult.success)
+                    addProperty("mode", "template")
+                    addProperty("templateId", templateResult.templateId)
+                    addProperty("templateName", matchedTemplate.name)
+                    addProperty("stepsExecuted", templateResult.stepsExecuted)
+                    addProperty("stepsTotal", templateResult.stepsTotal)
+                    addProperty("executionTimeMs", templateResult.executionTimeMs)
+                    addProperty("answer", if (templateResult.success) "任务完成" else "")
+                    addProperty("error", templateResult.errorMessage ?: "")
+                }
+
+                return jsonResponse(NanoHTTPD.Response.Status.OK, templateResult.success, gson.toJson(data), null)
+            }
+        }
+
+        // 2. 模板不匹配或强制 Agent 执行 → 使用 Agent 执行
 
         // 初始化 Agent（如果需要）
         try {
@@ -123,6 +182,10 @@ object AgentApiController {
         // 同步执行任务，等待完成
         val resultLatch = CountDownLatch(1)
         val resultRef = AtomicReference<TaskExecuteResult>()
+
+        // 工具调用记录（用于学习模板）
+        val toolCallRecords = mutableListOf<WorkflowTemplateManager.ToolCallRecord>()
+        var detectedAppName: String? = null
 
         // 先按 Home 键回到桌面
         ClawAccessibilityService.getInstance()?.pressHome()
@@ -143,6 +206,30 @@ object AgentApiController {
 
             override fun onToolCall(round: Int, toolId: String, toolName: String, parameters: String) {
                 XLog.d(TAG, "Tool call: $toolName($toolId), params=$parameters")
+
+                // 记录工具调用（用于学习模板）
+                try {
+                    val paramsMap: Map<String, Any> = if (parameters.isNotEmpty()) {
+                        gson.fromJson(parameters, object : TypeToken<Map<String, Any>>() {}.type) ?: emptyMap()
+                    } else {
+                        emptyMap()
+                    }
+
+                    // 检测应用名
+                    if (toolName == "open_app" && paramsMap.containsKey("package_name")) {
+                        val packageName = paramsMap["package_name"] as String
+                        detectedAppName = getAppNameFromPackage(packageName)
+                    }
+
+                    toolCallRecords.add(WorkflowTemplateManager.ToolCallRecord(
+                        toolName = toolName,
+                        params = paramsMap,
+                        description = null,
+                        waitFor = 500
+                    ))
+                } catch (e: Exception) {
+                    XLog.w(TAG, "Failed to record tool call: ${e.message}")
+                }
             }
 
             override fun onToolResult(round: Int, toolId: String, toolName: String, parameters: String, result: ToolResult) {
@@ -155,6 +242,24 @@ object AgentApiController {
                 synchronized(taskLock) { isTaskRunning = false }
                 // 显示悬浮窗成功状态
                 FloatingCircleManager.setSuccessState()
+
+                // 学习模板（异步，不阻塞响应）
+                if (toolCallRecords.isNotEmpty()) {
+                    try {
+                        val learnedTemplate = WorkflowTemplateManager.learnFromExecution(
+                            userPrompt = prompt,
+                            toolCalls = toolCallRecords,
+                            appName = detectedAppName,
+                            success = true
+                        )
+                        if (learnedTemplate != null) {
+                            XLog.i(TAG, "Learned template: ${learnedTemplate.name}")
+                        }
+                    } catch (e: Exception) {
+                        XLog.w(TAG, "Failed to learn template: ${e.message}")
+                    }
+                }
+
                 resultLatch.countDown()
             }
 
@@ -294,4 +399,27 @@ object AgentApiController {
         val rounds: Int = 0,
         val tokens: Int = 0
     )
+
+    /**
+     * 从包名获取应用名（常见应用的映射）
+     */
+    private fun getAppNameFromPackage(packageName: String): String? {
+        val appMap = mapOf(
+            "com.tencent.mm" to "微信",
+            "com.tencent.mobileqq" to "QQ",
+            "com.alibaba.android.rimet" to "钉钉",
+            "com.ss.android.article.news" to "抖音",
+            "com.taobao.taobao" to "淘宝",
+            "com.jingdong.app.mall" to "京东",
+            "com.sina.weibo" to "微博",
+            "com.alibaba.wireless" to "支付宝",
+            "com.tencent.qqlive" to "腾讯视频",
+            "com.netease.cloudmusic" to "网易云音乐",
+            "com.sankuai.meituan" to "美团",
+            "com.sankuai.meituan.takeoutnew" to "美团外卖",
+            "com.xiaomi.market" to "小米应用商店",
+            "com.android.settings" to "设置"
+        )
+        return appMap[packageName] ?: packageName.split(".").lastOrNull()?.capitalize()
+    }
 }

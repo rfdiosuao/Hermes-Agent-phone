@@ -38,10 +38,6 @@ object ToolRegistry {
         register(ClipboardTool())
         register(SendFileTool())
         register(FinishTool())
-        // 记忆工具
-        register(SaveMemoryTool())
-        register(RecallMemoryTool())
-        register(ClearMemoryTool())
         // 定时任务工具
         register(ScheduleTaskTool())
         register(ListScheduledTasksTool())

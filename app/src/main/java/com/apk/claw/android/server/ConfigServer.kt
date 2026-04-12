@@ -64,6 +64,14 @@ class ConfigServer(
                 uri == "/api/agent/status" && method == Method.GET -> AgentApiController.handleGetStatus(session)
                 uri == "/api/agent/execute_task" && method == Method.POST -> AgentApiController.handleExecuteTask(session)
                 uri == "/api/agent/cancel_task" && method == Method.POST -> AgentApiController.handleCancelTask(session)
+                // ==================== Workflow Template API (Token required) ====================
+                uri == "/api/workflow/templates" && method == Method.GET -> WorkflowApiController.handleGetTemplates(session)
+                uri == "/api/workflow/template" && method == Method.GET -> WorkflowApiController.handleGetTemplate(session)
+                uri == "/api/workflow/execute" && method == Method.POST -> WorkflowApiController.handleExecuteTemplate(session)
+                uri == "/api/workflow/create" && method == Method.POST -> WorkflowApiController.handleCreateTemplate(session)
+                uri == "/api/workflow/delete" && method == Method.POST -> WorkflowApiController.handleDeleteTemplate(session)
+                uri == "/api/workflow/match" && method == Method.POST -> WorkflowApiController.handleMatchTemplate(session)
+                uri == "/api/workflow/clear" && method == Method.POST -> WorkflowApiController.handleClearTemplates(session)
                 // ==================== Debug (仅 DEBUG 构建) ====================
                 uri == "/debug.html" && method == Method.GET && BuildConfig.DEBUG -> serveDebugHtml()
                 uri == "/api/debug/tools" && method == Method.GET && BuildConfig.DEBUG -> handleGetTools()

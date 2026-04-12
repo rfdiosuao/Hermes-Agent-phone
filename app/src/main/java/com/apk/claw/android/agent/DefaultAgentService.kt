@@ -15,7 +15,6 @@ import com.apk.claw.android.tool.ToolRegistry
 import com.apk.claw.android.tool.impl.GetScreenInfoTool
 import com.apk.claw.android.tool.ToolResult
 import com.apk.claw.android.utils.XLog
-import com.apk.claw.android.memory.MemoryManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dev.langchain4j.data.message.AiMessage
@@ -135,12 +134,6 @@ class DefaultAgentService : AgentService {
         sb.append("- 应用名: ").append(appName).append("\n")
         sb.append("- 包名: ").append(app.packageName).append("\n")
         sb.append("- 当用户提到'自己/本应用/这个应用'时，指的就是上述应用\n")
-
-        // 追加记忆上下文
-        val memoryContext = MemoryManager.buildMemoryContext()
-        if (memoryContext.isNotEmpty()) {
-            sb.append(memoryContext)
-        }
 
         return sb.toString()
     }
@@ -331,9 +324,6 @@ class DefaultAgentService : AgentService {
         messages.add(SystemMessage.from(fullSystemPrompt))
         messages.add(UserMessage.from(userPrompt))
 
-        // 保存用户消息到会话历史
-        MemoryManager.addSessionMessage("user", userPrompt)
-
         var iterations = 0
         var totalTokens = 0
         val maxIterations = config.maxIterations
@@ -380,8 +370,6 @@ class DefaultAgentService : AgentService {
             // 如果没有工具调用，Agent 认为完成了
             if (!llmResponse.hasToolExecutionRequests()) {
                 val finalAnswer = llmResponse.text ?: ClawApplication.instance.getString(R.string.agent_task_completed)
-                // 保存助手回复到会话历史
-                MemoryManager.addSessionMessage("assistant", finalAnswer)
                 callback.onComplete(iterations, finalAnswer, totalTokens)
                 return
             }
@@ -421,8 +409,6 @@ class DefaultAgentService : AgentService {
                 // finish 工具 → 任务完成
                 if (toolName == "finish" && result.isSuccess) {
                     val finishData = result.data
-                    // 保存助手回复到会话历史
-                    MemoryManager.addSessionMessage("assistant", finishData ?: "任务完成")
                     callback.onComplete(iterations, finishData ?: ClawApplication.instance.getString(R.string.agent_task_completed), totalTokens)
                     return
                 }
