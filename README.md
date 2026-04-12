@@ -212,6 +212,113 @@ Hermes → 调用 android-agent Skill → 发送任务到 ApkClaw
 
 ---
 
+## 🌐 兼容其他 AI 工具
+
+**理论上任何能发送 HTTP 请求的 AI 工具都能使用本项目！**
+
+核心协议很简单：`REST API + Token 认证`，只需要发送 HTTP POST 请求即可控制手机。
+
+### 已验证兼容的工具
+
+| 工具 | 状态 | 集成方式 |
+|------|------|----------|
+| **Hermes Agent** | ✅ 已适配 | Skill + config.yaml |
+| **Claude Code** | ✅ 可用 | curl 命令 或 自定义 Skill |
+| **Cursor IDE** | ✅ 可用 | MCP Server / HTTP 调用 |
+| **Coze / Dify** | ✅ 可用 | HTTP API 工作流节点 |
+| **Python 脚本** | ✅ 可用 | requests 库 |
+| **Shell/Bash** | ✅ 可用 | curl 命令 |
+| **n8n / Zapier** | ✅ 可用 | HTTP Request 节点 |
+
+### Claude Code 示例
+
+```bash
+# 直接在 Claude Code 中执行
+curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
+  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "Content-Type: application/json; charset=utf-8" \
+  --data-binary '{"prompt": "打开微信"}'
+```
+
+### Python 示例
+
+```python
+import requests
+
+def control_phone(prompt, url="http://192.168.1.100:9527", token="your-token"):
+    response = requests.post(
+        f"{url}/api/agent/execute_task",
+        headers={
+            "X-APKCLAW-TOKEN": token,
+            "Content-Type": "application/json; charset=utf-8"
+        },
+        json={"prompt": prompt}
+    )
+    return response.json()
+
+# 使用
+result = control_phone("打开淘宝，搜索蓝牙耳机")
+print(result)
+```
+
+### Cursor IDE 示例
+
+在 Cursor 中可以使用 MCP Server 或直接 curl：
+
+```typescript
+// TypeScript/Node.js
+const response = await fetch('http://192.168.1.100:9527/api/agent/execute_task', {
+  method: 'POST',
+  headers: {
+    'X-APKCLAW-TOKEN': 'your-token',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({ prompt: '打开抖音刷两个视频' })
+});
+const result = await response.json();
+```
+
+### Coze/Dify 工作流
+
+在 Coze 或 Dify 中添加 **HTTP Request** 节点：
+
+```
+节点配置:
+- URL: http://192.168.1.100:9527/api/agent/execute_task
+- Method: POST
+- Headers: 
+    X-APKCLAW-TOKEN: your-token
+    Content-Type: application/json
+- Body: {"prompt": "{{用户输入}}"}
+```
+
+### 如何为你的工具适配
+
+只需要实现两个步骤：
+
+**1. 检查状态**
+```bash
+GET /api/agent/status
+Header: X-APKCLAW-TOKEN: your-token
+
+返回: {"success":true,"data":{"taskRunning":false,...}}
+```
+
+**2. 发送任务**
+```bash
+POST /api/agent/execute_task
+Header: X-APKCLAW-TOKEN: your-token
+Header: Content-Type: application/json; charset=utf-8
+Body: {"prompt": "你的任务描述"}
+```
+
+就这么简单！根据你的工具特性，可以：
+- 写一个 Skill/Plugin 封装这些 API 调用
+- 直接在工作流中使用 HTTP Request 节点
+- 用脚本语言（Python/JS）调用
+
+---
+
 ## 💡 Examples
 
 ### 应用操作
