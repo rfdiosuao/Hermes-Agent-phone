@@ -11,13 +11,14 @@
 [![License](https://img.shields.io/github/license/rfdiosuao/Hermes-Agent-phone)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%209%2B-green)]()
 [![Hermes](https://img.shields.io/badge/Hermes-Compatible-blue)](https://github.com/nousresearch/hermes-agent)
-[![Version](https://img.shields.io/badge/Version-v6-orange)]()
+[![Version](https://img.shields.io/badge/Version-v6.0.1-orange)]()
 
 <p align="center">
   <a href="#quick-start">快速开始</a> •
   <a href="#http-api">HTTP API</a> •
   <a href="#workflow-template-api">流程固化</a> •
   <a href="#hermes-integration">Hermes 集成</a> •
+  <a href="CHANGELOG.md">更新日志</a> •
   <a href="#examples">使用示例</a>
 </p>
 
@@ -29,6 +30,8 @@
 
 | 版本 | 变更 |
 |------|------|
+| **v6.0.1** | 🛠️ **模板参数抽取修复** - 联系人、消息、搜索词自动占位，缺参自动回退 Agent |
+| **v6.0.1** | 🔧 **旧模板兼容** - 自动兼容“点击/输入文本”等展示名工具步骤 |
 | **v6** | 🔄 **流程固化系统** - 成功流程自动保存为模板，下次直接执行 |
 | **v6** | 🗑️ 移除记忆系统 - 简化架构，避免任务干扰 |
 | **v6** | 🔧 修复中文关键词匹配问题 |
