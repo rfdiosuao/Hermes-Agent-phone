@@ -1,17 +1,17 @@
 <div align="center">
 
-# 🤖 Hermes-Agent-Phone
+# 🤖 Agent Phone
 
 **AI-Powered Android Automation via HTTP API**
 
-让 Hermes Agent 智能操控你的 Android 设备 📱
+让 Agent 更自然地操控你的 Android 设备 📱
 
 [![GitHub release](https://img.shields.io/github/v/release/rfdiosuao/Hermes-Agent-phone?include_prereleases)](https://github.com/rfdiosuao/Hermes-Agent-phone/releases)
 [![GitHub Downloads](https://img.shields.io/github/downloads/rfdiosuao/Hermes-Agent-phone/total)](https://github.com/rfdiosuao/Hermes-Agent-phone/releases)
 [![License](https://img.shields.io/github/license/rfdiosuao/Hermes-Agent-phone)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%209%2B-green)]()
 [![Hermes](https://img.shields.io/badge/Hermes-Compatible-blue)](https://github.com/nousresearch/hermes-agent)
-[![Version](https://img.shields.io/badge/Version-v6.0.1-orange)]()
+[![Version](https://img.shields.io/badge/Version-v6.1-orange)]()
 
 <p align="center">
   <a href="#quick-start">快速开始</a> •
@@ -30,8 +30,9 @@
 
 | 版本 | 变更 |
 |------|------|
-| **v6.0.1** | 🛠️ **模板参数抽取修复** - 联系人、消息、搜索词自动占位，缺参自动回退 Agent |
-| **v6.0.1** | 🔧 **旧模板兼容** - 自动兼容“点击/输入文本”等展示名工具步骤 |
+| **v6.1** | 🏷️ **品牌统一** - 应用、Web 配置页、文档统一为 Agent Phone |
+| **v6.1** | 🛠️ **模板参数抽取修复** - 联系人、消息、搜索词自动占位，缺参自动回退 Agent |
+| **v6.1** | 🔧 **旧模板兼容** - 自动兼容“点击/输入文本”等展示名工具步骤 |
 | **v6** | 🔄 **流程固化系统** - 成功流程自动保存为模板，下次直接执行 |
 | **v6** | 🗑️ 移除记忆系统 - 简化架构，避免任务干扰 |
 | **v6** | 🔧 修复中文关键词匹配问题 |
@@ -47,7 +48,7 @@
 | 🧠 **智能 Agent** | 发送自然语言指令，Agent 自动规划并执行任务 |
 | 🔄 **流程固化** | 成功的流程自动保存为模板，下次直接执行，节省 Token |
 | 🔌 **HTTP API** | RESTful 接口，支持远程调用和第三方集成 |
-| 🤝 **Hermes 集成** | 与 Hermes Agent CLI 无缝配合，AI 控制手机 |
+| 🤝 **Agent 集成** | 与 Hermes Agent CLI 等外部 Agent 工具无缝配合，AI 控制手机 |
 | 🔐 **Token 认证** | 安全的 API 访问控制，防止未授权调用 |
 | 📸 **截图 & UI分析** | 实时截图、UI树解析，Agent 理解屏幕内容 |
 | 🎯 **精准操作** | 点击、滑动、输入、长按等手势操作 |
@@ -115,7 +116,7 @@ Model Name: gpt-4o（或其他模型）
 
 ## 📡 HTTP API
 
-所有 `/api/agent/*` 和 `/api/tool/*` 请求需要携带 `X-APKCLAW-TOKEN` Header。
+所有 `/api/agent/*` 和 `/api/tool/*` 请求需要携带 `X-AGENT-PHONE-TOKEN` Header。旧版 `X-APKCLAW-TOKEN` 仍保留兼容。
 
 ### 🧠 Agent API（推荐）
 
@@ -131,7 +132,7 @@ Model Name: gpt-4o（或其他模型）
 
 ```bash
 curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
-  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "X-AGENT-PHONE-TOKEN: your-token" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "打开微信，给张三发消息说你好"}'
 ```
@@ -153,7 +154,7 @@ curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
 
 ```bash
 curl -s "http://192.168.1.100:9527/api/agent/status" \
-  -H "X-APKCLAW-TOKEN: your-token"
+  -H "X-AGENT-PHONE-TOKEN: your-token"
 
 # 返回: {"success":true,"data":{"taskRunning":false,"agentInitialized":true,"llmConfigured":true,"accessibilityRunning":true}}
 ```
@@ -189,7 +190,7 @@ curl -s "http://192.168.1.100:9527/api/agent/status" \
 
 ```bash
 curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
-  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "X-AGENT-PHONE-TOKEN: your-token" \
   -H "Content-Type: application/json" \
   -d '{
     "prompt": "微信给王五发消息说你好",
@@ -207,7 +208,7 @@ curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
 
 ```bash
 curl -X POST "http://192.168.1.100:9527/api/workflow/create" \
-  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "X-AGENT-PHONE-TOKEN: your-token" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "微信发消息",
@@ -230,14 +231,14 @@ curl -X POST "http://192.168.1.100:9527/api/workflow/create" \
 
 ```bash
 curl -s "http://192.168.1.100:9527/api/workflow/templates" \
-  -H "X-APKCLAW-TOKEN: your-token"
+  -H "X-AGENT-PHONE-TOKEN: your-token"
 ```
 
 #### 执行指定模板
 
 ```bash
 curl -X POST "http://192.168.1.100:9527/api/workflow/execute" \
-  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "X-AGENT-PHONE-TOKEN: your-token" \
   -H "Content-Type: application/json" \
   -d '{"templateId": "xxx", "params": {"contact_name": "张三", "message": "你好"}}'
 ```
@@ -264,7 +265,7 @@ curl -X POST "http://192.168.1.100:9527/api/workflow/execute" \
 
 ```bash
 curl -s "http://192.168.1.100:9527/api/tool/screenshot" \
-  -H "X-APKCLAW-TOKEN: your-token"
+  -H "X-AGENT-PHONE-TOKEN: your-token"
 
 # 返回 base64 编码的 PNG 图片
 ```
@@ -277,10 +278,10 @@ curl -s "http://192.168.1.100:9527/api/tool/screenshot" \
 
 ```bash
 # 克隆仓库
-git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git
+git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git agent-phone
 
 # 复制 Skill 到 Hermes（推荐使用 phone-master 完整版）
-cp -r Hermes-Agent-phone/skills/phone-master ~/.hermes/skills/
+cp -r agent-phone/skills/phone-master ~/.hermes/skills/
 ```
 
 ### 配置 Hermes
@@ -361,7 +362,7 @@ Hermes → 调用 phone-master Skill → 检查状态
 ```bash
 # 直接在 Claude Code 中执行
 curl -X POST "http://192.168.1.100:9527/api/agent/execute_task" \
-  -H "X-APKCLAW-TOKEN: your-token" \
+  -H "X-AGENT-PHONE-TOKEN: your-token" \
   -H "Content-Type: application/json; charset=utf-8" \
   --data-binary '{"prompt": "打开微信"}'
 ```
@@ -375,7 +376,7 @@ def control_phone(prompt, url="http://192.168.1.100:9527", token="your-token"):
     response = requests.post(
         f"{url}/api/agent/execute_task",
         headers={
-            "X-APKCLAW-TOKEN": token,
+            "X-AGENT-PHONE-TOKEN": token,
             "Content-Type": "application/json; charset=utf-8"
         },
         json={"prompt": prompt}
@@ -396,7 +397,7 @@ print(result)
 const response = await fetch('http://192.168.1.100:9527/api/agent/execute_task', {
   method: 'POST',
   headers: {
-    'X-APKCLAW-TOKEN': 'your-token',
+    'X-AGENT-PHONE-TOKEN': 'your-token',
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({ prompt: '打开抖音刷两个视频' })
@@ -413,7 +414,7 @@ const result = await response.json();
 - URL: http://192.168.1.100:9527/api/agent/execute_task
 - Method: POST
 - Headers: 
-    X-APKCLAW-TOKEN: your-token
+    X-AGENT-PHONE-TOKEN: your-token
     Content-Type: application/json
 - Body: {"prompt": "{{用户输入}}"}
 ```
@@ -425,7 +426,7 @@ const result = await response.json();
 **1. 检查状态**
 ```bash
 GET /api/agent/status
-Header: X-APKCLAW-TOKEN: your-token
+Header: X-AGENT-PHONE-TOKEN: your-token
 
 返回: {"success":true,"data":{"taskRunning":false,...}}
 ```
@@ -433,7 +434,7 @@ Header: X-APKCLAW-TOKEN: your-token
 **2. 发送任务**
 ```bash
 POST /api/agent/execute_task
-Header: X-APKCLAW-TOKEN: your-token
+Header: X-AGENT-PHONE-TOKEN: your-token
 Header: Content-Type: application/json; charset=utf-8
 Body: {"prompt": "你的任务描述"}
 ```
@@ -495,7 +496,7 @@ Body: {"prompt": "你的任务描述"}
 │                         外部调用方                                   │
 │   Hermes Agent  │  Python脚本  │  其他 HTTP 客户端                   │
 └──────────────────────┬──────────────────────────────────────────────┘
-                       │ HTTP Request (X-APKCLAW-TOKEN)
+                       │ HTTP Request (X-AGENT-PHONE-TOKEN)
                        │ POST /api/agent/execute_task {"prompt":"..."}
                        ▼
               ┌─────────────────────┐
@@ -538,7 +539,7 @@ Body: {"prompt": "你的任务描述"}
 ## 📁 Project Structure
 
 ```
-Hermes-Agent-phone/
+agent-phone/
 ├── app/src/main/java/com/apk/claw/android/
 │   ├── agent/                   # Agent 核心
 │   │   ├── AgentService.kt      # Agent 接口
@@ -604,7 +605,7 @@ Hermes-Agent-phone/
 ```
 Apache License 2.0
 
-Copyright 2026 ApkClaw Team
+Copyright 2026 Agent Phone Team
 
 Licensed under the Apache License, Version 2.0
 ```
@@ -614,13 +615,13 @@ Licensed under the Apache License, Version 2.0
 ## 🔧 Build
 
 ```bash
-git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git
-cd Hermes-Agent-phone
+git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git agent-phone
+cd agent-phone
 
 # Debug build
 ./gradlew assembleDebug
 
-# APK output: app/build/outputs/apk/debug/ApkClaw-*.apk
+# APK output: app/build/outputs/apk/debug/AgentPhone-*.apk
 ```
 
 **Requirements:** Java 17+, Android SDK 36, Android Studio Ladybug+
@@ -663,7 +664,7 @@ cd Hermes-Agent-phone
 
 <div align="center">
 
-**Made with ❤️ by ApkClaw Team**
+**Made with ❤️ by Agent Phone Team**
 
 **Star ⭐ us if you like it!**
 

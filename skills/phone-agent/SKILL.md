@@ -1,8 +1,8 @@
 ---
 name: phone-agent
-description: Intelligent Android phone control via ApkClaw Agent. Send detailed natural language tasks, verify completion, handle errors automatically. Best for complex multi-step operations.
+description: Intelligent Android phone control via Agent Phone Agent. Send detailed natural language tasks, verify completion, handle errors automatically. Best for complex multi-step operations.
 version: 2.1.0
-author: ApkClaw Team
+author: Agent Phone Team
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -10,8 +10,8 @@ metadata:
     tags: [Android, AI Agent, Mobile Automation, Task Verification]
     config:
       - key: phone.url
-        description: ApkClaw device URL (e.g. http://192.168.1.100:9527)
-        prompt: ApkClaw device URL
+        description: Agent Phone device URL (e.g. http://192.168.1.100:9527)
+        prompt: Agent Phone device URL
       - key: phone.token
         description: API authentication token
         prompt: API Token
@@ -19,7 +19,7 @@ metadata:
 
 # Phone Agent Control
 
-Control Android devices through ApkClaw's built-in AI Agent. This skill provides
+Control Android devices through Agent Phone's built-in AI Agent. This skill provides
 **intelligent task execution with automatic verification** - send detailed instructions,
 the Agent executes them, and we verify completion before reporting success.
 
@@ -37,8 +37,8 @@ the Agent executes them, and we verify completion before reporting success.
 
 | Requirement | How to verify |
 |-------------|---------------|
-| ApkClaw installed | Check `/api/agent/status` returns `accessibilityRunning: true` |
-| Accessibility enabled | ApkClaw home screen shows green status |
+| Agent Phone installed | Check `/api/agent/status` returns `accessibilityRunning: true` |
+| Accessibility enabled | Agent Phone home screen shows green status |
 | LLM configured | Settings → LLM Config has API Key |
 | API Token set | Settings → API Token has value |
 | LAN Config enabled | Settings → LAN Config is ON |
@@ -320,7 +320,7 @@ Execute a task through the Agent.
 
 ```bash
 curl -X POST "${PHONE_URL}/api/agent/execute_task" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json; charset=utf-8" \
   --data-binary '{"prompt": "<detailed task prompt>"}'
 ```
@@ -346,7 +346,7 @@ Check if Agent is ready and not busy.
 
 ```bash
 curl "${PHONE_URL}/api/agent/status" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 **Response:**
@@ -373,7 +373,7 @@ Capture current screen for verification.
 
 ```bash
 curl "${PHONE_URL}/api/tool/screenshot" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 **Response:** base64 encoded PNG image
@@ -384,7 +384,7 @@ Get UI tree for programmatic verification.
 
 ```bash
 curl "${PHONE_URL}/api/tool/get_screen_info" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 **Response:** XML-like UI hierarchy
@@ -395,7 +395,7 @@ Navigate back or to home.
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/system_key" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"key": "home"}'  # or "back", "recent"
 ```

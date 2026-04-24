@@ -1,6 +1,6 @@
 # 更新日志
 
-## v6.0.1 - 2026-04-24
+## v6.1 - 2026-04-25
 
 ### 修复
 - 修复流程模板学习时把联系人、消息、搜索词写死的问题，改为提取 `${contact_name}`、`${message}`、`${keyword}` 等占位符。
@@ -9,7 +9,9 @@
 - 修复模板 fallback 步骤没有复用已解析参数的问题。
 
 ### 变更
-- Android 版本号更新为 `6.0.1`，`versionCode` 更新为 `601`。
+- 项目对外名称统一为 `Agent Phone`，包括应用名、通知、Web 配置页、README 与 Skills 文档。
+- API 推荐认证头更新为 `X-AGENT-PHONE-TOKEN`，同时保留旧版 `X-APKCLAW-TOKEN` 兼容。
+- Android 版本号更新为 `6.1`，`versionCode` 更新为 `610`。
 
 ## v6 - 2026-04-12
 

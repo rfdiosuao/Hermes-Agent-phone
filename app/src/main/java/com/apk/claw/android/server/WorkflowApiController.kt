@@ -370,7 +370,7 @@ object WorkflowApiController {
         val response = NanoHTTPD.newFixedLengthResponse(status, MIME_JSON_UTF8, json.toString())
         response.addHeader("Access-Control-Allow-Origin", "*")
         response.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        response.addHeader("Access-Control-Allow-Headers", "Content-Type, X-APKCLAW-TOKEN")
+        response.addHeader("Access-Control-Allow-Headers", "Content-Type, X-AGENT-PHONE-TOKEN, X-APKCLAW-TOKEN")
         return response
     }
 }

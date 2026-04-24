@@ -1,8 +1,8 @@
 ---
 name: android-agent
-description: Control Android devices via ApkClaw's built-in AI Agent. Send natural language tasks and let the Agent intelligently execute them. Requires ApkClaw app with LLM configured.
+description: Control Android devices via Agent Phone's built-in AI Agent. Send natural language tasks and let the Agent intelligently execute them. Requires Agent Phone app with LLM configured.
 version: 2.0.0
-author: ApkClaw Team
+author: Agent Phone Team
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -10,25 +10,25 @@ metadata:
     tags: [Android, AI Agent, Mobile Automation, Remote Control]
     config:
       - key: android.url
-        description: ApkClaw device URL (e.g. http://192.168.1.100:9527)
-        prompt: ApkClaw device URL
+        description: Agent Phone device URL (e.g. http://192.168.1.100:9527)
+        prompt: Agent Phone device URL
       - key: android.token
-        description: API authentication token (configured in ApkClaw Settings → API Token)
+        description: API authentication token (configured in Agent Phone Settings → API Token)
         prompt: API Token
 ---
 
 # Android Agent Control
 
-Send natural language tasks to ApkClaw and let its built-in AI Agent intelligently
+Send natural language tasks to Agent Phone and let its built-in AI Agent intelligently
 execute them on your Android device. No need to manually specify coordinates or
 steps - just describe what you want done.
 
 ## Prerequisites
 
-1. **ApkClaw app** installed on Android device (Android 9+)
-2. **Accessibility Service** enabled in ApkClaw
-3. **LLM configured** in ApkClaw Settings → LLM Config (requires API Key)
-4. **API Token** configured in ApkClaw Settings → API Token
+1. **Agent Phone app** installed on Android device (Android 9+)
+2. **Accessibility Service** enabled in Agent Phone
+3. **LLM configured** in Agent Phone Settings → LLM Config (requires API Key)
+4. **API Token** configured in Agent Phone Settings → API Token
 5. **Device reachable** via HTTP (same network or VPN)
 
 ## Configuration
@@ -52,7 +52,7 @@ hermes config set skills.config.android.token your-api-token
 
 ## How It Works
 
-When you use this skill, Hermes sends your task to ApkClaw's built-in Agent,
+When you use this skill, Hermes sends your task to Agent Phone's built-in Agent,
 which then:
 
 1. Analyzes the current screen state
@@ -78,7 +78,7 @@ Send a natural language task to the Agent:
 
 ```bash
 curl -s -X POST "${ANDROID_URL}/api/agent/execute_task" \
-  -H "X-APKCLAW-TOKEN: ${ANDROID_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${ANDROID_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "打开微信"}'
 ```
@@ -163,7 +163,7 @@ Here are examples of tasks you can send:
 
 ```bash
 curl -s "${ANDROID_URL}/api/agent/status" \
-  -H "X-APKCLAW-TOKEN: ${ANDROID_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${ANDROID_TOKEN}"
 ```
 
 Response:
@@ -184,7 +184,7 @@ Response:
 
 ```bash
 curl -s -X POST "${ANDROID_URL}/api/agent/cancel_task" \
-  -H "X-APKCLAW-TOKEN: ${ANDROID_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${ANDROID_TOKEN}"
 ```
 
 ## Response Format
@@ -208,9 +208,9 @@ All responses follow this format:
 
 | Error | Solution |
 |-------|----------|
-| `Unauthorized` | Check token in Hermes config and ApkClaw Settings |
-| `Accessibility service is not running` | Enable accessibility in ApkClaw |
-| `LLM not configured` | Configure LLM in ApkClaw Settings → LLM Config |
+| `Unauthorized` | Check token in Hermes config and Agent Phone Settings |
+| `Accessibility service is not running` | Enable accessibility in Agent Phone |
+| `LLM not configured` | Configure LLM in Agent Phone Settings → LLM Config |
 | `A task is already running` | Wait or cancel the current task first |
 | `Task timeout` | Task took too long (>120s), try simpler task |
 | `System dialog blocked` | Check screen for system popups |
@@ -256,12 +256,12 @@ User: "手机上搜一下附近的餐厅"
 
 | Issue | Solution |
 |-------|----------|
-| Connection refused | Check device IP, ensure LAN Config is enabled in ApkClaw Settings |
-| Token invalid | Re-generate token in ApkClaw and update Hermes config |
+| Connection refused | Check device IP, ensure LAN Config is enabled in Agent Phone Settings |
+| Token invalid | Re-generate token in Agent Phone and update Hermes config |
 | Agent not initialized | Check LLM config has valid API Key |
 | Task fails repeatedly | Check screen for popups, try simpler prompt |
 
 ## Resources
 
-- ApkClaw GitHub: https://github.com/rfdiosuao/Hermes-Agent-phone
+- Agent Phone GitHub: https://github.com/rfdiosuao/Hermes-Agent-phone
 - Hermes Skills Hub: https://agentskills.io

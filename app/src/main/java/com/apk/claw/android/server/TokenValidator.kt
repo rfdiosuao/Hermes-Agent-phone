@@ -15,7 +15,8 @@ object TokenValidator {
     /**
      * Token header 名称（NanoHTTPD 会将 header 名称转为小写）
      */
-    private const val HEADER_NAME_LOWER = "x-apkclaw-token"
+    private const val HEADER_NAME_LOWER = "x-agent-phone-token"
+    private const val LEGACY_HEADER_NAME_LOWER = "x-apkclaw-token"
 
     /**
      * 验证请求中的 Token
@@ -25,6 +26,7 @@ object TokenValidator {
     fun validate(session: NanoHTTPD.IHTTPSession): Boolean {
         // NanoHTTPD headers map 的 key 是小写的
         val providedToken = session.headers[HEADER_NAME_LOWER]
+            ?: session.headers[LEGACY_HEADER_NAME_LOWER]
         val storedToken = KVUtils.getApiToken()
 
         XLog.d(TAG, "Token validation: provided=$providedToken, stored=$storedToken")
