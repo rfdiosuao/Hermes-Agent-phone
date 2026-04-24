@@ -137,34 +137,47 @@ object AgentApiController {
         if (useTemplate && !forceAgent) {
             val matchedTemplate = WorkflowTemplateManager.matchTemplate(prompt)
             if (matchedTemplate != null && matchedTemplate.successRate() >= 0.6f) {
-                XLog.i(TAG, "Using template: ${matchedTemplate.name}, successRate=${matchedTemplate.successRate()}")
+                val resolvedTemplateParams = WorkflowTemplateManager.resolveTemplateParams(
+                    template = matchedTemplate,
+                    userPrompt = prompt,
+                    providedParams = templateParams
+                )
 
-                // 显示悬浮窗运行状态
-                FloatingCircleManager.setRunningStateFromApi(1)
+                if (resolvedTemplateParams.missingParams.isEmpty()) {
+                    XLog.i(TAG, "Using template: ${matchedTemplate.name}, successRate=${matchedTemplate.successRate()}, params=${resolvedTemplateParams.params}")
 
-                val templateResult = WorkflowTemplateManager.executeTemplate(matchedTemplate, templateParams)
+                    // 显示悬浮窗运行状态
+                    FloatingCircleManager.setRunningStateFromApi(1)
 
-                synchronized(taskLock) { isTaskRunning = false }
+                    val templateResult = WorkflowTemplateManager.executeTemplate(matchedTemplate, resolvedTemplateParams.params)
 
-                if (templateResult.success) {
-                    FloatingCircleManager.setSuccessState()
-                } else {
-                    FloatingCircleManager.setErrorState()
+                    synchronized(taskLock) { isTaskRunning = false }
+
+                    if (templateResult.success) {
+                        FloatingCircleManager.setSuccessState()
+                    } else {
+                        FloatingCircleManager.setErrorState()
+                    }
+
+                    val data = JsonObject().apply {
+                        addProperty("success", templateResult.success)
+                        addProperty("mode", "template")
+                        addProperty("templateId", templateResult.templateId)
+                        addProperty("templateName", matchedTemplate.name)
+                        addProperty("stepsExecuted", templateResult.stepsExecuted)
+                        addProperty("stepsTotal", templateResult.stepsTotal)
+                        addProperty("executionTimeMs", templateResult.executionTimeMs)
+                        addProperty("answer", if (templateResult.success) "任务完成" else "")
+                        addProperty("error", templateResult.errorMessage ?: "")
+                    }
+
+                    return jsonResponse(NanoHTTPD.Response.Status.OK, templateResult.success, gson.toJson(data), null)
                 }
 
-                val data = JsonObject().apply {
-                    addProperty("success", templateResult.success)
-                    addProperty("mode", "template")
-                    addProperty("templateId", templateResult.templateId)
-                    addProperty("templateName", matchedTemplate.name)
-                    addProperty("stepsExecuted", templateResult.stepsExecuted)
-                    addProperty("stepsTotal", templateResult.stepsTotal)
-                    addProperty("executionTimeMs", templateResult.executionTimeMs)
-                    addProperty("answer", if (templateResult.success) "任务完成" else "")
-                    addProperty("error", templateResult.errorMessage ?: "")
-                }
-
-                return jsonResponse(NanoHTTPD.Response.Status.OK, templateResult.success, gson.toJson(data), null)
+                XLog.i(
+                    TAG,
+                    "Template matched but params missing (${resolvedTemplateParams.missingParams.joinToString(", ")}), falling back to Agent"
+                )
             }
         }
 
@@ -216,15 +229,15 @@ object AgentApiController {
                     }
 
                     // 检测应用名
-                    if (toolName == "open_app" && paramsMap.containsKey("package_name")) {
+                    if (toolId == "open_app" && paramsMap.containsKey("package_name")) {
                         val packageName = paramsMap["package_name"] as String
                         detectedAppName = getAppNameFromPackage(packageName)
                     }
 
                     toolCallRecords.add(WorkflowTemplateManager.ToolCallRecord(
-                        toolName = toolName,
+                        toolName = toolId,
                         params = paramsMap,
-                        description = null,
+                        description = toolName,
                         waitFor = 500
                     ))
                 } catch (e: Exception) {
