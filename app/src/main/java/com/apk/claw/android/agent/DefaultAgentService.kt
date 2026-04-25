@@ -129,7 +129,7 @@ class DefaultAgentService : AgentService {
         val appName = try {
             val appInfo = app.packageManager.getApplicationInfo(app.packageName, 0)
             app.packageManager.getApplicationLabel(appInfo).toString()
-        } catch (_: Exception) { "CoPaw" }
+        } catch (_: Exception) { "Agent Phone" }
         sb.append("\n## 本应用信息\n")
         sb.append("- 应用名: ").append(appName).append("\n")
         sb.append("- 包名: ").append(app.packageName).append("\n")

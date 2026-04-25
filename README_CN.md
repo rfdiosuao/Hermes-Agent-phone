@@ -1,8 +1,8 @@
-# ApkClaw
+# Agent Phone
 
 [English](README.md)
 
-AI 驱动的 Android 自动化应用，通过自然语言让 LLM Agent 操控 Android 设备（手机）。用户通过消息渠道（钉钉、飞书、QQ、Discord、Telegram）发送指令，AI Agent 理解意图后自主执行设备操作。
+AI 驱动的 Android 自动化应用，通过自然语言让 LLM Agent 操控 Android 设备（手机）。用户通过消息渠道（钉钉、飞书、QQ、Discord、Telegram）发送指令，AI Agent 理解意图后自主执行设备操作。项目名称现统一为 `Agent Phone`。
 
 ## 截图
 
@@ -49,7 +49,7 @@ AI 驱动的 Android 自动化应用，通过自然语言让 LLM Agent 操控 An
 
 ## Star History
 
-![Star History Chart](https://api.star-history.com/svg?repos=apkclaw-team/ApkClaw)
+![Star History Chart](https://api.star-history.com/svg?repos=rfdiosuao/Hermes-Agent-phone)
 
 ## 核心执行流程
 
@@ -205,8 +205,8 @@ app/src/main/java/com/apk/claw/android/
 
 ```bash
 # 克隆仓库
-git clone https://github.com/apkclaw-team/ApkClaw.git
-cd ApkClaw
+git clone https://github.com/rfdiosuao/Hermes-Agent-phone.git agent-phone
+cd agent-phone
 
 # Debug 构建
 ./gradlew assembleDebug
@@ -271,7 +271,7 @@ cd ApkClaw
 ## License
 
 ```
-Copyright 2026 ApkClaw
+Copyright 2026 Agent Phone
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

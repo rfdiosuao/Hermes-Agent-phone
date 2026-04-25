@@ -20,7 +20,7 @@ import com.apk.claw.android.utils.KVUtils
 class ForegroundService : Service() {
 
     companion object {
-        const val CHANNEL_ID = "ApkClaw_foreground_channel"
+        const val CHANNEL_ID = "AgentPhone_foreground_channel"
         const val NOTIFICATION_ID = 1001
 
         @Volatile

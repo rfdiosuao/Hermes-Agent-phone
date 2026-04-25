@@ -26,6 +26,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ApkClaw"
+rootProject.name = "AgentPhone"
 include(":app")
- 

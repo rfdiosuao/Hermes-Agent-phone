@@ -1,8 +1,8 @@
 ---
 name: phone-master
-description: Ultimate Android phone control skill. Full mastery over ApkClaw - natural language tasks, workflow templates, precise tool control, status monitoring, error recovery. The complete toolkit for AI-driven mobile automation.
+description: Ultimate Android phone control skill. Full mastery over Agent Phone - natural language tasks, workflow templates, precise tool control, status monitoring, error recovery. The complete toolkit for AI-driven mobile automation.
 version: 6.0.0
-author: ApkClaw Team
+author: Agent Phone Team
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -10,8 +10,8 @@ metadata:
     tags: [Android, AI Agent, Mobile Automation, Workflow Templates, Complete Control]
     config:
       - key: phone.url
-        description: ApkClaw device URL (e.g. http://192.168.1.100:9527)
-        prompt: ApkClaw device URL
+        description: Agent Phone device URL (e.g. http://192.168.1.100:9527)
+        prompt: Agent Phone device URL
       - key: phone.token
         description: API authentication token
         prompt: API Token
@@ -19,7 +19,7 @@ metadata:
 
 # Phone Master Skill - Complete Android Control
 
-**Total mastery over your Android device through ApkClaw.** This skill gives Hermes full control:
+**Total mastery over your Android device through Agent Phone.** This skill gives Hermes full control:
 
 - 🧠 **智能任务** - Natural language → Agent auto-plans & executes
 - 🔄 **流程模板** - Reuse proven workflows, zero-token execution
@@ -68,7 +68,7 @@ skills:
 
 ```bash
 curl -s "${PHONE_URL}/api/agent/status" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 **关键状态：**
@@ -78,7 +78,7 @@ curl -s "${PHONE_URL}/api/agent/status" \
 
 **状态不正常时的处理：**
 ```
-❌ accessibilityRunning: false → 用户需在ApkClaw首页开启无障碍服务
+❌ accessibilityRunning: false → 用户需在Agent Phone首页开启无障碍服务
 ❌ llmConfigured: false → 用户需在Settings配置LLM API Key
 ❌ taskRunning: true → 等待或取消当前任务
 ```
@@ -91,7 +91,7 @@ curl -s "${PHONE_URL}/api/agent/status" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/agent/execute_task" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json; charset=utf-8" \
   --data-binary '{"prompt": "<detailed task>", "use_template": true}'
 ```
@@ -112,14 +112,14 @@ curl -X POST "${PHONE_URL}/api/agent/execute_task" \
 
 ```bash
 curl -s "${PHONE_URL}/api/workflow/templates" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 #### 执行模板（秒级完成）
 
 ```bash
 curl -X POST "${PHONE_URL}/api/workflow/execute" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"templateId": "xxx", "params": {"contact_name": "张三", "message": "你好"}}'
 ```
@@ -128,7 +128,7 @@ curl -X POST "${PHONE_URL}/api/workflow/execute" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/workflow/create" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "微信发消息",
@@ -151,7 +151,7 @@ curl -X POST "${PHONE_URL}/api/workflow/create" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/workflow/delete" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"templateId": "xxx"}'
 ```
@@ -164,7 +164,7 @@ curl -X POST "${PHONE_URL}/api/workflow/delete" \
 
 ```bash
 curl -s "${PHONE_URL}/api/tool/screenshot" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 # 返回 base64 PNG，可解码查看
 ```
 
@@ -172,7 +172,7 @@ curl -s "${PHONE_URL}/api/tool/screenshot" \
 
 ```bash
 curl -s "${PHONE_URL}/api/tool/get_screen_info" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 # 返回完整UI层级，包含坐标、文本、resource-id
 ```
 
@@ -180,7 +180,7 @@ curl -s "${PHONE_URL}/api/tool/get_screen_info" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/find_node_info" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"text": "登录"}'  # 或 {"resource_id": "com.app:id/button"}
 ```
@@ -189,7 +189,7 @@ curl -X POST "${PHONE_URL}/api/tool/find_node_info" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/tap" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"x": 540, "y": 1200}'
 ```
@@ -198,7 +198,7 @@ curl -X POST "${PHONE_URL}/api/tool/tap" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/swipe" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"start_x": 540, "start_y": 1500, "end_x": 540, "end_y": 500, "duration_ms": 300}'
 ```
@@ -207,7 +207,7 @@ curl -X POST "${PHONE_URL}/api/tool/swipe" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/long_press" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"x": 540, "y": 1200, "duration_ms": 1000}'
 ```
@@ -216,7 +216,7 @@ curl -X POST "${PHONE_URL}/api/tool/long_press" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/input_text" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json; charset=utf-8" \
   -d '{"text": "你好世界"}'
 ```
@@ -225,7 +225,7 @@ curl -X POST "${PHONE_URL}/api/tool/input_text" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/open_app" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"package_name": "com.tencent.mm"}'
 ```
@@ -234,7 +234,7 @@ curl -X POST "${PHONE_URL}/api/tool/open_app" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/system_key" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"key": "back"}'  # back / home / recent
 ```
@@ -243,7 +243,7 @@ curl -X POST "${PHONE_URL}/api/tool/system_key" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/scroll_to_find" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"target_text": "设置", "direction": "down", "max_swipes": 10}'
 ```
@@ -252,7 +252,7 @@ curl -X POST "${PHONE_URL}/api/tool/scroll_to_find" \
 
 ```bash
 curl -X POST "${PHONE_URL}/api/tool/wait" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}" \
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"duration_ms": 2000}'
 ```
@@ -261,14 +261,14 @@ curl -X POST "${PHONE_URL}/api/tool/wait" \
 
 ```bash
 curl -s "${PHONE_URL}/api/tool/get_installed_apps" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 #### 查看所有工具
 
 ```bash
 curl -s "${PHONE_URL}/api/tool/list" \
-  -H "X-APKCLAW-TOKEN: ${PHONE_TOKEN}"
+  -H "X-AGENT-PHONE-TOKEN: ${PHONE_TOKEN}"
 ```
 
 ---
@@ -788,7 +788,7 @@ Task 3: "长按刚发送的图片，点击'转发'，搜索'老板'，选择发�
 | 问题 | 解决方案 |
 |------|----------|
 | 🔴 Connection refused | Settings → LAN Config → 开启 |
-| 🔴 Unauthorized | 检查 X-APKCLAW-TOKEN Header |
+| 🔴 Unauthorized | 检查 X-AGENT-PHONE-TOKEN Header |
 | 🔴 Accessibility not running | 首页 → 开启无障碍服务 |
 | 🔴 LLM not configured | Settings → LLM Config → 配置 API Key |
 | 🔴 Task timeout | 简化任务或分步执行 |

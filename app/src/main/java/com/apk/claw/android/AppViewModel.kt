@@ -87,7 +87,7 @@ class AppViewModel : ViewModel() {
             ?: return
         wakeLock = pm.newWakeLock(
             PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-            "ApkClaw::ScreenWakeLock"
+            "AgentPhone::ScreenWakeLock"
         ).apply {
             acquire()
         }
