@@ -1,5 +1,7 @@
 <div align="center">
 
+<strong>简体中文</strong> · <a href="README.en.md">English</a>
+
 # 🤖 Hermes-Agent-Phone
 
 **AI-Powered Android Automation via HTTP API**
