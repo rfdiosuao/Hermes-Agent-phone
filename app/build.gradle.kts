@@ -19,15 +19,19 @@ android {
         }
     }
 
+    val signingProperties = Properties().apply {
+        rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    val releaseKeystorePath = signingProperties.getProperty("KEYSTORE_FILE")
+
     signingConfigs {
-        create("release") {
-            val props = Properties().apply {
-                rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+        if (!releaseKeystorePath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = signingProperties.getProperty("KEYSTORE_PASSWORD", "")
+                keyAlias = signingProperties.getProperty("KEY_ALIAS", "")
+                keyPassword = signingProperties.getProperty("KEY_PASSWORD", "")
             }
-            storeFile = file(props.getProperty("KEYSTORE_FILE", ""))
-            storePassword = props.getProperty("KEYSTORE_PASSWORD", "")
-            keyAlias = props.getProperty("KEY_ALIAS", "")
-            keyPassword = props.getProperty("KEY_PASSWORD", "")
         }
     }
 
@@ -53,7 +57,7 @@ android {
         }
 
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
