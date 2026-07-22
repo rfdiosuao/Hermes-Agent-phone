@@ -18,12 +18,16 @@
   <a href="#http-api">HTTP API</a> •
   <a href="#workflow-template-api">流程固化</a> •
   <a href="#hermes-integration">Hermes 集成</a> •
-  <a href="#examples">使用示例</a>
+  <a href="#examples">使用示例</a> •
+  <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 </div>
 
 ---
+
+> [!CAUTION]
+> 本项目具备控制 Android 设备的能力。只应在本人拥有或已获明确授权的设备上使用；LAN API 不应直接暴露到公网，Token、LLM API Key、截图和 UI 数据都必须按敏感信息处理。详细要求见 [`SECURITY.md`](SECURITY.md)。
 
 ## 🆕 V6 版本更新
 
@@ -605,6 +609,8 @@ Copyright 2026 ApkClaw Team
 
 Licensed under the Apache License, Version 2.0
 ```
+
+贡献代码前请阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)，Bug 请通过结构化 [Issue 模板](https://github.com/rfdiosuao/Hermes-Agent-phone/issues/new/choose) 提交。
 
 ---
 

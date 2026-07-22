@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 私密安全报告
+    url: https://github.com/rfdiosuao/Hermes-Agent-phone/security
+    about: 涉及设备控制绕过、Token 泄露或隐私风险时，请不要创建公开 Issue
